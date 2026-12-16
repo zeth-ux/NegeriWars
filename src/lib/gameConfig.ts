@@ -12,12 +12,13 @@ export type GameConfig = {
 };
 
 export const DEFAULT_CONFIG: GameConfig = {
-  flushMs: 2000,
+  flushMs: 3000,
   pollMs: 3000,
   maxPerBatch: 50,
   minIntervalMs: 1000,
   deviceCap: 5000,
-  ipCap: 30000,
+  // High on purpose: Malaysian mobile networks share one public IP across many phones (CGNAT).
+  ipCap: 250000,
   paused: 0,
 };
 

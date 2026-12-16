@@ -6,8 +6,12 @@ import { mytLastWeek, mytWeek } from "@/lib/mytDay";
 import { NotConfiguredError, keys, lua, redis } from "@/lib/redis";
 
 // GET /api/board: this week's totals. CDN-cached for 2 s so most polls never reach Redis.
-export async function GET() {
+export async function GET(req: Request) {
   await connection();
+  // Any query string would dodge the CDN cache and hit Redis every time: refuse it.
+  if (new URL(req.url).search) {
+    return Response.json({ error: "bad_request" }, { status: 400, headers: { "Cache-Control": "public, max-age=60" } });
+  }
   try {
     const now = Date.now();
     const week = mytWeek(new Date(now));

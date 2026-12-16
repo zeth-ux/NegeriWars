@@ -20,9 +20,26 @@ beforeEach(() => {
 });
 
 describe("tap.lua", () => {
+  it("sets TTLs only when keys are born, and keeps counting after", () => {
+    tap("KTN", 5);
+    expect(r.ttl.get(K.ip)).toBe(93600);
+    // pretend time passed: TTLs drop, a second batch must not reset them (saves billed commands)
+    for (const k of [K.dev, K.ip, K.week, K.pl]) r.ttl.set(k, 10);
+    now += 2000;
+    const res = tap("KTN", 4);
+    expect(res).toMatchObject({ status: "ok", accepted: 4, myWeek: 9 });
+    expect(res.board.KTN).toBe(9);
+    for (const k of [K.dev, K.ip, K.week, K.pl]) expect(r.ttl.get(k)).toBe(10);
+    // a state's first taps this week still refresh the week key's TTL
+    now += 2000;
+    expect(r.eval("tap", [K.cfg, "nw:dev:d2", K.ip, K.week, "nw:pl:d2"], ["JHR", "3", String(now), "93600", "777600", "0"])).toBeTruthy();
+    expect(r.ttl.get(K.week)).toBe(777600);
+  });
+
+
   it("counts a batch and returns the board", () => {
     const res = tap("KTN", 37);
-    expect(res).toMatchObject({ status: "ok", accepted: 37, myWeek: 37, myState: "KTN", flushMs: 2000, pollMs: 3000 });
+    expect(res).toMatchObject({ status: "ok", accepted: 37, myWeek: 37, myState: "KTN", flushMs: 3000, pollMs: 3000 });
     expect(res.board.KTN).toBe(37);
     expect(res.board.JHR).toBe(0);
     expect(r.ttl.get(K.week)).toBe(777600);

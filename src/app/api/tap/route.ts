@@ -5,6 +5,7 @@ import { NotConfiguredError, TTL, keys, lua, redis } from "@/lib/redis";
 import { SESSION_COOKIE, SESSION_COOKIE_OPTS, SESSION_TTL_MS, makeSession, readSession, sessionSecret } from "@/lib/session";
 import { turnstileEnabled } from "@/lib/turnstile";
 import { clientIp, hashIp } from "@/lib/ip";
+import { tooSoon } from "@/lib/throttle";
 
 // POST /api/tap { state, n, seq } -> one Lua call (CLAUDE.md rule 6). Response carries the board.
 export async function POST(req: NextRequest) {
@@ -34,6 +35,12 @@ export async function POST(req: NextRequest) {
       newToken = made.token;
     } else if (session.exp - now < SESSION_TTL_MS / 2) {
       newToken = makeSession(secret, session.d, now, { h: session.h, a: session.a }).token;
+    }
+
+    // Real clients send a batch every few seconds; anything faster is a script. Turn it away
+    // here for free instead of paying for a Redis call that would answer "slow" anyway.
+    if (tooSoon(session.d, 800, now)) {
+      return NextResponse.json({ error: "slow" }, { status: 429, headers: { "Cache-Control": "no-store" } });
     }
 
     const day = mytDay(new Date(now));

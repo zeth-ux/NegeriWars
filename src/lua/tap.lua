@@ -31,8 +31,8 @@ local paused        = num('paused', 0)
 local maxPerBatch   = num('maxPerBatch', 50)
 local minIntervalMs = num('minIntervalMs', 1000)
 local deviceCap     = num('deviceCap', 5000)
-local ipCap         = num('ipCap', 30000)
-local flushMs       = num('flushMs', 2000)
+local ipCap         = num('ipCap', 250000)
+local flushMs       = num('flushMs', 3000)
 local pollMs        = num('pollMs', 3000)
 
 local state   = ARGV[1]
@@ -74,15 +74,18 @@ if accepted <= 0 then
   return reply('capped', 0, state)
 end
 
-redis.call('HINCRBY', KEYS[2], 'n', accepted)
+-- Upstash bills every redis.call, so TTLs are set only when a key is born (its counter
+-- equals what we just added) and the player's state is written only when new.
+if redis.call('HINCRBY', KEYS[2], 'n', accepted) == accepted then redis.call('EXPIRE', KEYS[2], devTtl) end
 redis.call('HSET', KEYS[2], 'last', now)
-redis.call('EXPIRE', KEYS[2], devTtl)
-redis.call('INCRBY', KEYS[3], accepted)
-redis.call('EXPIRE', KEYS[3], devTtl)
-mine = redis.call('HINCRBY', KEYS[5], 'mine', accepted)
-redis.call('HSET', KEYS[5], 'state', state)
-redis.call('EXPIRE', KEYS[5], weekTtl)
-redis.call('HINCRBY', KEYS[4], state, accepted)
-redis.call('EXPIRE', KEYS[4], weekTtl)
+if redis.call('INCRBY', KEYS[3], accepted) == accepted then redis.call('EXPIRE', KEYS[3], devTtl) end
+if plState == '' then
+  mine = accepted
+  redis.call('HSET', KEYS[5], 'state', state, 'mine', accepted)
+  redis.call('EXPIRE', KEYS[5], weekTtl)
+else
+  mine = redis.call('HINCRBY', KEYS[5], 'mine', accepted)
+end
+if redis.call('HINCRBY', KEYS[4], state, accepted) == accepted then redis.call('EXPIRE', KEYS[4], weekTtl) end
 
 return reply('ok', accepted, state)
