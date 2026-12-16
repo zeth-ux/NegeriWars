@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { isAdminDevice, setAdminDevice } from "@/lib/clientStore";
+import AdminPanel from "./AdminPanel";
 
 /** Hidden admin login. The server checks the key and flags the session; this only mirrors it for the UI. */
 export default function AdminLogin() {
@@ -69,8 +70,17 @@ export default function AdminLogin() {
           </button>
         )}
         {msg && <p className="font-bold">{msg}</p>}
-        <p className="text-[13px] opacity-80">Admin hanya buang had tukar negeri. Had tap harian tetap sama.</p>
+        <p className="text-[13px] opacity-80">Admin boleh tukar negeri tanpa had dan kawal game kat bawah. Had tap harian kau tetap sama.</p>
       </section>
+      {admin && (
+        <AdminPanel
+          onLoggedOut={() => {
+            setAdminDevice(false);
+            setAdmin(false);
+            setMsg("Sesi admin dah tamat. Masuk balik dengan key.");
+          }}
+        />
+      )}
       <Link href="/" className="pixel-btn self-start px-4 py-2 text-[15px] font-bold [--btn:#f7e6c0] [--btn-d:#d9b97a]">
         ← Balik main
       </Link>
