@@ -22,6 +22,7 @@ negeri-wars/
 │   ├── lib/                 # redis, supabase (server-only), session cookie, mytDay, turnstile
 │   ├── hooks/useGame.ts     # tap batching + polling
 │   └── lua/tap.lua          # the single tap script (+ board.lua read)
+├── public/flags/*.svg       # real state flags + CREDITS.md
 ├── public/map/malaysia.svg  # simplified map (v2)
 ├── supabase/migrations/
 ├── vercel.json              # cron + region
@@ -48,7 +49,7 @@ negeri-wars/
 8. **Secrets stay server-side.** Only `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is public. Never commit `.env*`; keep `.env.example` up to date with names only.
 9. **Every Supabase table has RLS on.** Schema changes only via `supabase/migrations/`.
 10. **Mobile first.** Check every screen at 360 and 390 px wide. Tap button must not trigger zoom or text selection.
-11. **Tone:** banter about the scoreboard, never about people. No royal crests, coats of arms, politics, race or religion in copy or art.
+11. **Tone:** banter about the scoreboard, never about people. No politics, race or religion in copy or art. The official state flags (real files in `public/flags/`, from Wikimedia Commons) are allowed, coats of arms on them included (Imran's call, 16 Dec 2026); no other royal crests or arms. Keep `public/flags/CREDITS.md` and the About page credits in sync.
 12. **Don't hard-code state lists** in components; read from `src/config/states.ts`.
 13. Small steps. One feature per change. When asked to plan, plan only.
 
