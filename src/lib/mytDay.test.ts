@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { formatCountdown, msUntilMytMidnight, mytDay, mytYesterday } from "./mytDay";
+import {
+  formatCountdown,
+  formatWeekCountdown,
+  msUntilMytMidnight,
+  msUntilWeekReset,
+  mytDay,
+  mytLastWeek,
+  mytWeek,
+  mytYesterday,
+} from "./mytDay";
 
 describe("mytDay", () => {
   it("is still the same MYT day one second before 16:00 UTC", () => {
@@ -36,5 +45,29 @@ describe("formatCountdown", () => {
   });
   it("never goes negative", () => {
     expect(formatCountdown(-5)).toBe("00:00:00");
+  });
+});
+
+describe("mytWeek", () => {
+  it("starts on Monday 00:00 MYT", () => {
+    // Mon 21 Dec 2026 00:00 MYT = Sun 20 Dec 16:00 UTC
+    expect(mytWeek(new Date("2026-12-20T15:59:59Z"))).toBe("2026-12-14");
+    expect(mytWeek(new Date("2026-12-20T16:00:00Z"))).toBe("2026-12-21");
+  });
+  it("is the same id all week", () => {
+    expect(mytWeek(new Date("2026-12-16T04:00:00Z"))).toBe("2026-12-14"); // Wed
+    expect(mytWeek(new Date("2026-12-14T00:00:00Z"))).toBe("2026-12-14"); // Mon 08:00 MYT
+  });
+  it("crosses the year", () => {
+    expect(mytWeek(new Date("2027-01-01T04:00:00Z"))).toBe("2026-12-28");
+    expect(mytLastWeek(new Date("2027-01-01T04:00:00Z"))).toBe("2026-12-21");
+  });
+  it("counts down to Monday 00:00 MYT", () => {
+    expect(msUntilWeekReset(new Date("2026-12-20T15:59:59Z"))).toBe(1000);
+    expect(msUntilWeekReset(new Date("2026-12-20T16:00:00Z"))).toBe(7 * 24 * 3600 * 1000);
+  });
+  it("formats days then hours", () => {
+    expect(formatWeekCountdown((3 * 24 * 3600 + 4 * 3600 + 12 * 60 + 9) * 1000)).toBe("3 hari 04:12");
+    expect(formatWeekCountdown((5 * 3600 + 1) * 1000)).toBe("05:00:01");
   });
 });

@@ -44,26 +44,27 @@ export function saveState(code: StateCode) {
 export function loadChangedOn(): string | null {
   return get(K.changedOn);
 }
-export function saveChangedOn(day: string) {
-  set(K.changedOn, day);
+/** Week id of the last state switch (one switch per week). */
+export function saveChangedOn(week: string) {
+  set(K.changedOn, week);
 }
 
-type Counted = { day: string; state: StateCode; n: number };
+type Counted = { week: string; state: StateCode; n: number };
 
 /** Taps not yet sent, so a refresh doesn't lose them. */
-export function loadPending(day: string, state: StateCode): number {
+export function loadPending(week: string, state: StateCode): number {
   const p = getJson<Counted>(K.pending);
-  return p && p.day === day && p.state === state && p.n > 0 ? p.n : 0;
+  return p && p.week === week && p.state === state && p.n > 0 ? p.n : 0;
 }
-export function savePending(day: string, state: StateCode, n: number) {
-  set(K.pending, n > 0 ? JSON.stringify({ day, state, n }) : null);
+export function savePending(week: string, state: StateCode, n: number) {
+  set(K.pending, n > 0 ? JSON.stringify({ week, state, n }) : null);
 }
 
-/** Last server-confirmed personal count today. */
-export function loadMine(day: string, state: StateCode): number {
+/** Last server-confirmed personal count this week. */
+export function loadMine(week: string, state: StateCode): number {
   const p = getJson<Counted>(K.mine);
-  return p && p.day === day && p.state === state ? p.n : 0;
+  return p && p.week === week && p.state === state ? p.n : 0;
 }
-export function saveMine(day: string, state: StateCode, n: number) {
-  set(K.mine, JSON.stringify({ day, state, n }));
+export function saveMine(week: string, state: StateCode, n: number) {
+  set(K.mine, JSON.stringify({ week, state, n }));
 }

@@ -1,18 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { STATES, STATE_LIST, type StateCode } from "@/config/states";
+import { paint } from "@/pixel/canvas";
+import { mix, rgb } from "@/pixel/grid";
+import { kerbau, KERBAU_SIZE } from "@/pixel/kerbau";
 import Flag from "./Flag";
 import { ArrowIcon, ClockIcon, InfoIcon } from "./Icons";
 
 type Props = {
   current: StateCode | null;
-  /** Already switched today: can look, can't change. */
+  /** Already switched this week: can look, can't change. */
   locked: boolean;
   onChoose: (code: StateCode) => void;
   onCancel?: () => void;
 };
+
+function shade(hex: string) {
+  const c = mix(rgb(hex), rgb("#000000"), 0.32);
+  return `#${[c & 255, (c >>> 8) & 255, (c >>> 16) & 255].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Static kerbau wearing a state's bandana. */
+function KerbauPortrait({ colour, scale }: { colour: string; scale: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (ref.current) paint(ref.current, kerbau("happy", colour, shade(colour)));
+  }, [colour]);
+  return <canvas ref={ref} className="pixelated anim-bob" style={{ width: KERBAU_SIZE.w * scale, height: KERBAU_SIZE.h * scale }} />;
+}
 
 export default function Picker({ current, locked, onChoose, onCancel }: Props) {
   const [selected, setSelected] = useState<StateCode | null>(null);
@@ -25,32 +42,28 @@ export default function Picker({ current, locked, onChoose, onCancel }: Props) {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-7 pb-8">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-3 pt-6 pb-8">
       <header className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-1.5">
-          <p className="font-display text-[13px] font-extrabold tracking-[2px] text-lime [text-shadow:0_1px_0_#0E2233]">
-            NEGERI WARS
-          </p>
-          <h1 className="font-display title-lime anim-idle text-[40px] leading-[0.95] font-black">Kau wakil negeri mana?</h1>
-          <p className="mt-1 text-sm font-semibold text-white [text-shadow:0_1px_2px_rgba(14,34,51,.6)]">
-            {locked ? "Dah tukar hari ni. Esok boleh tukar lagi." : "Tekan untuk negeri kau. Reset tiap malam 12 MYT."}
-          </p>
+        <div className="flex flex-col gap-2">
+          <p className="title-pixel text-[15px] font-bold tracking-[3px]">NEGERI WARS</p>
+          <h1 className="title-pixel text-[38px] leading-[0.95] font-bold">Kau wakil negeri mana?</h1>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          {onCancel ? (
-            <button onClick={onCancel} className="min-h-11 rounded-full border-2 border-ink bg-white px-4 text-sm font-bold">
-              Batal
-            </button>
-          ) : (
-            <Link href="/about" aria-label="Pasal game ni" className="flex size-11 items-center justify-center rounded-full bg-white/85">
-              <InfoIcon color="#0E2233" />
-            </Link>
-          )}
-        </div>
+        {onCancel ? (
+          <button onClick={onCancel} className="pixel-btn shrink-0 px-3 py-2 text-[15px] font-bold [--btn:#f7e6c0] [--btn-d:#d9b97a]">
+            Batal
+          </button>
+        ) : (
+          <Link href="/about" aria-label="Pasal game ni" className="pixel-btn flex size-10 shrink-0 items-center justify-center [--btn:#f7e6c0] [--btn-d:#d9b97a]">
+            <InfoIcon size={16} />
+          </Link>
+        )}
       </header>
+      <p className="pixel-chip self-start text-[14px]">
+        {locked ? "Dah tukar minggu ni. Isnin boleh tukar lagi." : "Tarik tali untuk negeri kau. Perang reset tiap Isnin."}
+      </p>
 
-      <ul className="grid grid-cols-4 gap-2.5">
-        {STATE_LIST.map((s, i) => {
+      <ul className="grid grid-cols-4 gap-2">
+        {STATE_LIST.map((s) => {
           const isCurrent = s.code === current;
           const isSel = s.code === selected;
           const disabled = locked && !isCurrent;
@@ -60,16 +73,14 @@ export default function Picker({ current, locked, onChoose, onCancel }: Props) {
                 disabled={disabled}
                 onClick={() => (isCurrent ? onCancel?.() : pick(s.code))}
                 aria-label={isCurrent ? `${s.name} (negeri kau sekarang)` : s.name}
-                className={`card-bounce flex w-full flex-col items-center gap-1.5 rounded-2xl px-1 pt-2.5 pb-2 disabled:opacity-40 ${
-                  isSel || isCurrent
-                    ? "bg-lime shadow-[0_0_0_3px_#0E2233,0_5px_0_3px_#0E2233]"
-                    : "bg-white/85 shadow-[0_4px_0_rgba(14,34,51,.25),0_8px_18px_rgba(14,34,51,.12)]"
+                className={`pixel-btn flex w-full flex-col items-center gap-1.5 px-1 pt-2.5 pb-2 disabled:opacity-40 ${
+                  isSel || isCurrent ? "[--btn:#e4f84a] [--btn-d:#a9bd1f]" : "[--btn:#f7e6c0] [--btn-d:#d9b97a]"
                 }`}
               >
                 <span key={isSel ? bump : 0} className={isSel ? "anim-jellyA" : ""}>
-                  <Flag code={s.code} width={58} wave delay={`${(i % 4) * 0.25}s`} />
+                  <Flag code={s.code} width={52} className="pixel-ring" />
                 </span>
-                <span className="font-display text-center text-[11.5px] leading-[1.1] font-extrabold">{s.short}</span>
+                <span className="text-center text-[12.5px] leading-[1.05] font-bold">{s.short}</span>
               </button>
             </li>
           );
@@ -77,34 +88,30 @@ export default function Picker({ current, locked, onChoose, onCancel }: Props) {
       </ul>
 
       {sel && (
-        <div className="fixed inset-0 z-20 flex items-end bg-sky-deep/45" onClick={() => setSelected(null)}>
+        <div className="fixed inset-0 z-20 flex items-end bg-[#2b2233]/50" onClick={() => setSelected(null)}>
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirm-title"
-            className="anim-sheet mx-auto flex w-full max-w-md flex-col items-center gap-3.5 rounded-t-[28px] bg-cream px-5 pt-6 pb-8 shadow-[0_-10px_30px_rgba(14,34,51,.25)]"
+            className="pixel-panel anim-sheet mx-auto !mb-0 flex w-full max-w-md flex-col items-center gap-3 px-5 pt-5 pb-7"
             onClick={(e) => e.stopPropagation()}
           >
-            <Flag code={sel.code} width={150} wave className="rounded-md shadow-[0_0_0_2px_#0E2233,0_6px_0_2px_rgba(14,34,51,.25)]" />
-            <h2 id="confirm-title" className="font-display text-center text-[30px] leading-tight font-black">
+            <div className="flex items-end gap-3">
+              <KerbauPortrait colour={sel.colour} scale={4} />
+              <Flag code={sel.code} width={96} wave className="pixel-ring mb-6" />
+            </div>
+            <h2 id="confirm-title" className="text-center text-[30px] leading-tight font-bold">
               Wakil {sel.name}?
             </h2>
-            <p className="flex items-center gap-1.5 text-sm text-ink-soft">
-              <ClockIcon size={16} /> Boleh tukar sekali je sehari.
+            <p className="flex items-center gap-1.5 text-[15px] text-ink-soft">
+              <ClockIcon size={14} /> Boleh tukar sekali je seminggu.
             </p>
-            <div className="flex w-full gap-2.5">
-              <button
-                onClick={() => setSelected(null)}
-                className="h-14 flex-1 rounded-2xl border-2 border-ink bg-white text-[15px] font-bold"
-              >
+            <div className="flex w-full gap-2">
+              <button onClick={() => setSelected(null)} className="pixel-btn h-14 flex-1 text-[17px] font-bold [--btn:#f7e6c0] [--btn-d:#d9b97a]">
                 Tak jadi
               </button>
-              <button
-                autoFocus
-                onClick={() => onChoose(sel.code)}
-                className="font-display flex h-14 flex-[2] items-center justify-center gap-2 rounded-2xl border-2 border-ink bg-lime text-[22px] font-black shadow-[0_5px_0_#0E2233] active:translate-y-1 active:shadow-[0_1px_0_#0E2233]"
-              >
-                Jom! <ArrowIcon color="#0E2233" />
+              <button autoFocus onClick={() => onChoose(sel.code)} className="pixel-btn flex h-14 flex-[2] items-center justify-center gap-2 text-[24px] font-bold">
+                Jom! <ArrowIcon size={18} />
               </button>
             </div>
           </div>

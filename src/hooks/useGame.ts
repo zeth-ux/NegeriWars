@@ -5,7 +5,7 @@ import type { StateCode } from "@/config/states";
 import type { BoardResponse, TapResponse } from "@/lib/api";
 import { emptyBoard, type Board } from "@/lib/board";
 import { CLIENT_MAX_TAPS_PER_SEC, DEFAULT_CONFIG } from "@/lib/gameConfig";
-import { mytDay } from "@/lib/mytDay";
+import { mytWeek } from "@/lib/mytDay";
 import { loadMine, loadPending, saveMine, savePending } from "@/lib/clientStore";
 
 export type Banner = "capped" | "paused" | "offline" | "not_configured" | null;
@@ -17,7 +17,7 @@ const MAX_BACKOFF_MS = 30_000;
 
 type Opts = {
   state: StateCode;
-  /** Server refused a state switch; it tells us which state this device is really on today. */
+  /** Server refused a state switch; it tells us which state this device is really on this week. */
   onSwitchDenied: (serverState: StateCode | null) => void;
 };
 
@@ -28,19 +28,19 @@ type Opts = {
  * - Watchers poll /api/board every pollMs while visible, slower when idle, never while hidden.
  */
 export function useGame({ state, onSwitchDenied }: Opts) {
-  const [day, setDay] = useState(() => mytDay());
+  const [week, setWeek] = useState(() => mytWeek());
   const [boards, setBoards] = useState<{ board: Board; prev: Board | null }>(() => ({ board: emptyBoard(), prev: null }));
   const board = boards.board;
   const prevBoard = boards.prev;
   const [hasBoard, setHasBoard] = useState(false);
-  const [myConfirmed, setMyConfirmed] = useState(() => loadMine(mytDay(), state));
-  const [unsent, setUnsent] = useState(() => loadPending(mytDay(), state)); // pending + in flight, for display
+  const [myConfirmed, setMyConfirmed] = useState(() => loadMine(mytWeek(), state));
+  const [unsent, setUnsent] = useState(() => loadPending(mytWeek(), state)); // pending + in flight, for display
   const [banner, setBanner] = useState<Banner>(null);
 
   const r = useRef({
-    pending: loadPending(mytDay(), state),
+    pending: loadPending(mytWeek(), state),
     inflight: 0,
-    day: mytDay(),
+    week: mytWeek(),
     flushMs: DEFAULT_CONFIG.flushMs,
     pollMs: DEFAULT_CONFIG.pollMs,
     lastFlush: 0,
@@ -66,18 +66,18 @@ export function useGame({ state, onSwitchDenied }: Opts) {
   const syncUnsent = useCallback(() => {
     const s = r.current;
     setUnsent(s.pending + s.inflight);
-    savePending(s.day, state, s.pending + s.inflight);
+    savePending(s.week, state, s.pending + s.inflight);
   }, [state]);
 
-  const applyBoard = useCallback((next: Board, nextDay: string) => {
+  const applyBoard = useCallback((next: Board, nextWeek: string) => {
     const s = r.current;
     s.lastBoard = Date.now();
     setHasBoard(true);
-    if (nextDay !== s.day) {
-      // Midnight MYT passed: new war.
-      s.day = nextDay;
+    if (nextWeek !== s.week) {
+      // Monday 00:00 MYT passed: new war.
+      s.week = nextWeek;
       s.pending = 0;
-      setDay(nextDay);
+      setWeek(nextWeek);
       setMyConfirmed(0);
       setBoards({ board: next, prev: null });
       if (s.blocked === "capped") {
@@ -145,8 +145,8 @@ export function useGame({ state, onSwitchDenied }: Opts) {
           // Anything over the batch clamp is dropped, not retried.
           s.blocked = null;
           setBanner(null);
-          setMyConfirmed(data.myToday);
-          saveMine(data.day, state, data.myToday);
+          setMyConfirmed(data.myWeek);
+          saveMine(data.week, state, data.myWeek);
           break;
         case "slow":
           s.pending += n; // try again next flush
@@ -155,7 +155,7 @@ export function useGame({ state, onSwitchDenied }: Opts) {
           s.pending = 0;
           s.blocked = "capped";
           setBanner("capped");
-          setMyConfirmed(data.myToday);
+          setMyConfirmed(data.myWeek);
           break;
         case "paused":
           s.pending = 0;
@@ -168,7 +168,7 @@ export function useGame({ state, onSwitchDenied }: Opts) {
           break;
       }
       syncUnsent();
-      applyBoard(data.board, data.day);
+      applyBoard(data.board, data.week);
     },
     [state, applyBoard, netFail, netOk, syncUnsent],
   );
@@ -193,7 +193,7 @@ export function useGame({ state, onSwitchDenied }: Opts) {
         s.blocked = null;
         setBanner(null);
       }
-      applyBoard(data.board, data.day);
+      applyBoard(data.board, data.week);
     } catch {
       netFail();
     } finally {
@@ -261,12 +261,12 @@ export function useGame({ state, onSwitchDenied }: Opts) {
   const shownBoard: Board = { ...board, [state]: (board[state] ?? 0) + unsent };
 
   return {
-    day,
+    week,
     board: shownBoard,
     serverBoard: board,
     prevBoard,
     hasBoard,
-    myToday: myConfirmed + unsent,
+    myWeek: myConfirmed + unsent,
     myConfirmed,
     banner,
     tap,

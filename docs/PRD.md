@@ -8,7 +8,7 @@ Status: planning. Written 16 Dec 2026. Owner: Imran.
 
 ## 1. One-line pitch
 
-"Tekan untuk negeri kau 🇲🇾". Pick your state, tap as fast as you can, watch your state climb the live leaderboard. Resets every night at 12:00 AM MYT. Yesterday's winner wears the crown.
+"Tekan untuk negeri kau 🇲🇾". Pick your state, tap the kerbau as fast as you can, watch your state pull the tug-of-war ring and climb the leaderboard. **Wars run a week** and reset Monday 12:00 AM MYT. Last week's winner wears the crown. *(Changed from daily to weekly on 16 Dec 2026, Imran's call.)*
 
 ## 2. Why this works
 
@@ -45,10 +45,10 @@ Status: planning. Written 16 Dec 2026. Owner: Imran.
 
 - **16 teams:** 13 states + 3 Federal Territories.
   Johor, Kedah, Kelantan, Melaka, Negeri Sembilan, Pahang, Perak, Perlis, Pulau Pinang, Sabah, Sarawak, Selangor, Terengganu, WP Kuala Lumpur, WP Labuan, WP Putrajaya.
-- **Pick once a day.** State choice is stored on the device. You can switch, but only once per day (stops people hopping to whoever is losing to troll).
+- **Pick once a week.** State choice is stored on the device. You can switch, but only once per week (stops people hopping to whoever is losing to troll).
 - **Every tap = 1 point** for your state.
-- **Daily reset at 00:00 MYT (UTC+8).** Scores for the new day start at 0.
-- **Crown:** the state with the most taps yesterday gets a 👑 on the map and leaderboard all day.
+- **Weekly reset at Monday 00:00 MYT (UTC+8).** Scores for the new week start at 0. Tap caps still reset daily.
+- **Crown:** the state with the most taps last week gets a 👑 all week.
 - **Per-device cap:** a device can score at most N taps per day (start with 5,000; tune after launch). Hitting the cap shows a friendly "Rehat dulu, jari kau dah panas 🔥" screen.
 
 ## 6. Features

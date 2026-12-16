@@ -20,7 +20,7 @@ export default function Flag({ code, width, wave = false, delay, className = "" 
       height={width / 2}
       unoptimized
       draggable={false}
-      className={`shrink-0 rounded-[3px] shadow-[0_0_0_1px_rgba(14,34,51,.35)] ${wave ? "anim-flutter" : ""} ${className}`}
+      className={`shrink-0 ${wave ? "anim-flutter" : ""} ${className}`}
       style={delay ? { animationDelay: delay } : undefined}
     />
   );

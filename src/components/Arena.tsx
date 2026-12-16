@@ -5,17 +5,20 @@ import { useMemo, useState } from "react";
 import { STATES, type StateCode } from "@/config/states";
 import { gapAbove, rankBoard, type Board } from "@/lib/board";
 import { loadSoundOn, saveSoundOn } from "@/lib/feedback";
+import { shareCard } from "@/lib/shareCard";
 import { useGame, type Banner } from "@/hooks/useGame";
 import Countdown from "./Countdown";
-import { FullBoardSheet, MiniBoard } from "./Leaderboard";
-import { FlameIcon, InfoIcon, SoundIcon, SwapIcon, WifiOffIcon } from "./Icons";
-import TapButton from "./TapButton";
+import Flag from "./Flag";
+import { FlameIcon, InfoIcon, ListIcon, ShareIcon, SoundOffIcon, SoundOnIcon, SwapIcon, WifiOffIcon } from "./Icons";
+import Kerbau from "./Kerbau";
+import { FullBoardSheet } from "./Leaderboard";
+import TugRing from "./TugRing";
 
 const nf = new Intl.NumberFormat("en-MY");
 
 const BANNER_COPY: Record<Exclude<Banner, null>, string> = {
-  capped: "Rehat dulu, jari kau dah panas. Sambung esok!",
-  paused: "Jap, server tengah cool down. Kejap lagi sambung.",
+  capped: "Kerbau penat! Had tap hari ni dah habis. Sambung esok!",
+  paused: "Jap, server tengah rehat. Kejap lagi sambung.",
   offline: "Line lemah… tap kau disimpan, nanti hantar.",
   not_configured: "Server belum siap. Tap kau disimpan dulu.",
 };
@@ -39,11 +42,17 @@ function overtaker(prev: Board | null, now: Board, me: StateCode): StateCode | n
   return best;
 }
 
+function ringSize() {
+  return Math.round(Math.min(window.innerWidth - 36, 340, Math.max(250, window.innerHeight * 0.42)));
+}
+
 export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwitchDenied }: Props) {
   const me = STATES[state];
   const game = useGame({ state, onSwitchDenied });
   const [sheet, setSheet] = useState(false);
   const [sound, setSound] = useState(loadSoundOn);
+  const [size] = useState(ringSize);
+  const [sharing, setSharing] = useState<string | null>(null);
 
   const rows = useMemo(() => rankBoard(game.board), [game.board]);
   const prevRanks = useMemo(() => {
@@ -65,95 +74,105 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
     await game.flushNow();
     onSwitch();
   };
+  const share = async () => {
+    setSharing("Tengah lukis kad…");
+    try {
+      const res = await shareCard({ state, myWeek: game.myWeek, rank: myRow.total > 0 ? myRow.rank : 0 });
+      setSharing(res === "downloaded" ? "Kad dah download. Post kat story!" : null);
+    } catch {
+      setSharing("Alamak, tak jadi. Cuba lagi.");
+    }
+    setTimeout(() => setSharing(null), 2500);
+  };
 
   let status: React.ReactNode;
   if (!game.hasBoard) status = <>Tengah sambung ke server…</>;
-  else if (myRow.total === 0) status = <>Belum ada tap untuk {me.name}. Jadi yang pertama!</>;
-  else if (!gap) status = <><b>{me.name} #1</b> · tengah lead! Pertahankan!</>;
+  else if (myRow.total === 0) status = <>Belum ada tap untuk {me.short}. Jadi yang pertama!</>;
+  else if (!gap) status = <><b>{me.short} #1</b> minggu ni! Pertahankan!</>;
   else
     status = (
       <>
         <b>
-          {me.name} #{myRow.rank}
+          {me.short} #{myRow.rank}
         </b>{" "}
-        · <span className="tabular">{nf.format(gap.gap)}</span> lagi nak potong {STATES[gap.above].name}
+        · <span className="tabular">{nf.format(gap.gap)}</span> lagi potong {STATES[gap.above].short}
       </>
     );
 
   return (
-    <main className="mx-auto flex h-dvh max-w-md flex-col gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <header className="flex shrink-0 items-center justify-between gap-2">
-        <h1 className="font-display title-lime text-[28px] leading-[0.9] font-black tracking-tight">
-          Negeri
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-stretch gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <header className="flex items-start justify-between gap-2">
+        <h1 className="title-pixel text-[26px] leading-[0.85] font-bold tracking-wide">
+          NEGERI
           <br />
-          Wars
+          WARS
         </h1>
-        <div className="flex items-center gap-2">
-          <Countdown onMidnight={game.refresh} />
-          <button
-            onClick={toggleSound}
-            aria-label={sound ? "Tutup bunyi" : "Buka bunyi"}
-            aria-pressed={sound}
-            className="flex size-11 items-center justify-center rounded-full bg-white/85"
-          >
-            <SoundIcon on={sound} color="#0E2233" />
+        <div className="flex items-center gap-1.5">
+          <Countdown onReset={game.refresh} />
+          <button onClick={toggleSound} aria-label={sound ? "Tutup bunyi" : "Buka bunyi"} aria-pressed={sound} className="pixel-btn flex size-10 items-center justify-center [--btn:#f7e6c0] [--btn-d:#d9b97a]">
+            {sound ? <SoundOnIcon size={20} /> : <SoundOffIcon size={20} />}
           </button>
-          <Link href="/about" aria-label="Pasal game ni" className="flex size-11 items-center justify-center rounded-full bg-white/85">
-            <InfoIcon color="#0E2233" />
+          <Link href="/about" aria-label="Pasal game ni" className="pixel-btn flex size-10 items-center justify-center [--btn:#f7e6c0] [--btn-d:#d9b97a]">
+            <InfoIcon size={16} />
           </Link>
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-        {notice && (
-          <button onClick={onDismissNotice} className="glass rounded-2xl px-3 py-2 text-left text-sm font-semibold">
-            {notice} <span className="opacity-60">✕</span>
-          </button>
-        )}
-        {game.banner && (
-          <p role="status" className="glass flex items-center gap-2 rounded-2xl px-3 py-2 text-sm font-semibold">
-            {(game.banner === "offline" || game.banner === "not_configured") && <WifiOffIcon color="#0E2233" />}
-            {BANNER_COPY[game.banner]}
-          </p>
-        )}
-        {passedBy && !game.banner && (
-          <p role="status" className="anim-jellyA rounded-2xl bg-brand-red px-3 py-1.5 text-center text-sm font-bold text-white shadow-[0_3px_0_#0E2233]">
-            Alamak, {STATES[passedBy].name} potong!
-          </p>
-        )}
-        {game.hasBoard ? (
-          <MiniBoard rows={rows} mine={state} prevRanks={prevRanks} onOpen={() => setSheet(true)} />
-        ) : (
-          <p className="glass rounded-2xl py-8 text-center text-sm font-semibold">Tengah load leaderboard…</p>
-        )}
-      </div>
+      {notice && (
+        <button onClick={onDismissNotice} className="pixel-chip text-left text-sm">
+          {notice} <span className="opacity-60">✕</span>
+        </button>
+      )}
+      {game.banner && (
+        <p role="status" className="pixel-chip flex items-center gap-2 text-sm">
+          {(game.banner === "offline" || game.banner === "not_configured") && <WifiOffIcon size={16} />}
+          {BANNER_COPY[game.banner]}
+        </p>
+      )}
+      {passedBy && !game.banner && (
+        <p role="status" className="pixel-chip anim-jellyA self-center !bg-brand-red text-center text-sm font-bold !text-white">
+          Alamak, {STATES[passedBy].short} potong!
+        </p>
+      )}
 
-      <p className="flex shrink-0 items-center gap-2 self-center rounded-full bg-ink/80 px-3.5 py-2 text-center text-sm text-white">
-        <FlameIcon />
+      <p className="pixel-chip flex items-center gap-2 self-center text-[15px]">
+        <FlameIcon size={14} color="#ff7a1a" />
         <span>{status}</span>
       </p>
 
-      <div className="flex shrink-0 justify-center">
-        <TapButton me={me} disabled={disabled} sound={sound} onTap={game.tap} />
+      <div className="pt-3">
+        <TugRing board={game.board} mine={state} size={size} />
       </div>
 
-      <div className="flex shrink-0 items-center justify-between rounded-[18px] bg-white/85 px-3.5 py-2.5">
-        <div className="flex flex-col">
-          <span className="text-xs font-semibold text-ink-soft">Tap kau hari ni</span>
-          <span className="font-display tabular text-2xl leading-tight font-extrabold">{nf.format(game.myToday)}</span>
-          {/* Screen readers hear the confirmed count only after each flush, not every tap. */}
+      <div className="mt-1 flex justify-center">
+        <Kerbau me={me} disabled={disabled} sound={sound} onTap={game.tap} />
+      </div>
+
+      <section className="pixel-panel mt-auto flex items-center gap-2 px-4 py-3">
+        <Flag code={state} width={34} className="pixel-ring" />
+        <div className="flex min-w-0 flex-1 flex-col leading-none">
+          <span className="text-[12px] text-ink-soft">Tap kau minggu ni</span>
+          <span className="tabular text-[26px] font-bold">{nf.format(game.myWeek)}</span>
           <span className="sr-only" aria-live="polite">
             {nf.format(game.myConfirmed)} tap untuk {me.name}
           </span>
         </div>
-        <button
-          onClick={switchState}
-          className="flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-bold text-white"
-        >
-          <SwapIcon color="#E4F84A" /> Tukar negeri
+        <button onClick={share} aria-label="Share kad" className="pixel-btn flex size-11 items-center justify-center [--btn:#ffd23f] [--btn-d:#c98f17]">
+          <ShareIcon size={18} />
         </button>
-      </div>
+        <button onClick={() => setSheet(true)} aria-label="Papan markah" className="pixel-btn flex size-11 items-center justify-center [--btn:#8fd3ff] [--btn-d:#4f9fcf]">
+          <ListIcon size={18} />
+        </button>
+        <button onClick={switchState} aria-label="Tukar negeri" className="pixel-btn flex size-11 items-center justify-center [--btn:#f7e6c0] [--btn-d:#d9b97a]">
+          <SwapIcon size={18} />
+        </button>
+      </section>
 
+      {sharing && (
+        <p role="status" className="pixel-chip fixed bottom-24 left-1/2 z-30 -translate-x-1/2 text-sm">
+          {sharing}
+        </p>
+      )}
       {sheet && <FullBoardSheet rows={rows} mine={state} prevRanks={prevRanks} onClose={() => setSheet(false)} />}
     </main>
   );

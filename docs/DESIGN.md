@@ -13,7 +13,7 @@ UI/UX for the building agent. Mobile first, playful, unmistakably Malaysian.
 
 ## Look and feel
 
-> **Update 16 Dec 2026 — meadow-sky redesign (current).** Painted sky background (deep teal → turquoise → pale horizon, giant pale planet arc, drifting clouds, wau bulan kite, Kinabalu-style mountain, swaying grass meadow), lime `#E4F84A` Rubik 900 headings with an ink drop, Inter body, frosted white cards, ink `#0E2233`. Each state shows its **real flag** (`public/flags/`). Line icons, no emoji in UI chrome. Jelly spring on the tap button, +1 pops, wobbling rows/cards, waving flags. The sticker/cream notes below are the original MVP look.
+> **Update 16 Dec 2026 — cozy pixel kampung (current).** Original pixel art drawn in code (`src/pixel/`): a procedural kampung (padi terraces, rumah kampung, coconut trees, wau, pond) with ordered-dither texture, sky following the MYT clock (dawn/day/dusk/night). Mascot: a chibi **kerbau** (`src/pixel/kerbau.ts`) that is the tap button, wearing a bandana in your state's colour; squash spring, pop sound, moo every 25 taps, combo counter. Centre of the arena: a **tug-of-war ring** of 16 stakes (`RING_ORDER`) whose knot leans by weekly share + live momentum (`src/lib/tug.ts`). UI: Pixelify Sans, notched wood/parchment panels (`pixel-panel`, `pixel-btn`, `pixel-chip`), pixel icons. Share card: 1080×1350 PNG drawn client-side (`src/lib/shareCard.ts`). Real state flags everywhere. Earlier looks below are history.
 
 
 - **Sticker / pasar malam energy:** chunky rounded cards, thick dark outlines (2 to 3 px), slight drop shadows, bold numbers, emoji used sparingly but proudly (👑 🔥 😤).

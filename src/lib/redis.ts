@@ -22,14 +22,15 @@ const prefix = () => process.env.NW_KEY_PREFIX ?? "dev:";
 
 export const keys = {
   cfg: () => `${prefix()}nw:cfg`,
-  day: (day: string) => `${prefix()}nw:day:${day}`,
+  week: (week: string) => `${prefix()}nw:week:${week}`,
+  player: (week: string, deviceId: string) => `${prefix()}nw:pl:${week}:${deviceId}`,
   dev: (day: string, deviceId: string) => `${prefix()}nw:dev:${day}:${deviceId}`,
   ip: (day: string, ipHash: string) => `${prefix()}nw:ip:${day}:${ipHash}`,
 };
 
 export const TTL = {
   device: 26 * 60 * 60,
-  day: 3 * 24 * 60 * 60,
+  week: 9 * 24 * 60 * 60, // a week plus slack for the late finalize cron
 };
 
 // Lua sources ship with the functions via outputFileTracingIncludes in next.config.ts.

@@ -59,3 +59,11 @@ export const STATE_LIST: StateInfo[] = STATE_CODES.map((c) => STATES[c]);
 export function isStateCode(v: unknown): v is StateCode {
   return typeof v === "string" && (STATE_CODES as readonly string[]).includes(v);
 }
+
+/**
+ * Clockwise order around the tug-of-war ring, starting at the top: roughly the map,
+ * north-west down the peninsula, then Borneo, so neighbours pull next to each other.
+ */
+export const RING_ORDER: StateCode[] = [
+  "PLS", "KDH", "PNG", "PRK", "SGR", "KUL", "PJY", "NSN", "MLK", "JHR", "PHG", "TRG", "KTN", "SWK", "SBH", "LBN",
+];

@@ -1,23 +1,23 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatCountdown, msUntilMytMidnight } from "@/lib/mytDay";
+import { formatWeekCountdown, msUntilWeekReset } from "@/lib/mytDay";
 import { ClockIcon } from "./Icons";
 
-/** Pill with time left to 00:00 MYT. Calls onMidnight when it wraps. */
-export default function Countdown({ onMidnight }: { onMidnight: () => void }) {
-  const [ms, setMs] = useState(() => msUntilMytMidnight());
+/** Chip with time left to the weekly reset (Monday 00:00 MYT). Calls onReset when it wraps. */
+export default function Countdown({ onReset }: { onReset: () => void }) {
+  const [ms, setMs] = useState(() => msUntilWeekReset());
   const prev = useRef(ms);
-  const cb = useRef(onMidnight);
+  const cb = useRef(onReset);
 
   useEffect(() => {
-    cb.current = onMidnight;
-  }, [onMidnight]);
+    cb.current = onReset;
+  }, [onReset]);
 
   useEffect(() => {
     const id = setInterval(() => {
-      const next = msUntilMytMidnight();
-      if (next > prev.current) cb.current(); // wrapped past midnight
+      const next = msUntilWeekReset();
+      if (next > prev.current) cb.current(); // wrapped past Monday 00:00
       prev.current = next;
       setMs(next);
     }, 1000);
@@ -25,12 +25,9 @@ export default function Countdown({ onMidnight }: { onMidnight: () => void }) {
   }, []);
 
   return (
-    <span
-      className="tabular flex h-11 items-center gap-1.5 rounded-full bg-ink/75 px-3 text-sm font-bold text-white"
-      aria-label={`Reset dalam ${formatCountdown(ms)}`}
-    >
-      <ClockIcon size={16} color="#E4F84A" />
-      <span aria-hidden>{formatCountdown(ms)}</span>
+    <span className="pixel-chip tabular flex h-10 items-center gap-1.5 !px-2 text-[15px]" aria-label={`Reset mingguan dalam ${formatWeekCountdown(ms)}`}>
+      <ClockIcon size={14} />
+      <span aria-hidden>{formatWeekCountdown(ms)}</span>
     </span>
   );
 }

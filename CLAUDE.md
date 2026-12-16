@@ -4,7 +4,7 @@ Instructions for Claude Code working in this repo. Read this every session.
 
 ## Project
 
-**Negeri Wars**: a no-login, mobile-first web game. One live map of Malaysia; every tap scores a point for your state (16 teams: 13 states + 3 Federal Territories). Live leaderboard, daily reset at 00:00 MYT, yesterday's winner gets a crown 👑.
+**Negeri Wars**: a no-login, mobile-first web game. One live map of Malaysia; every tap scores a point for your state (16 teams: 13 states + 3 Federal Territories). Live leaderboard and tug-of-war ring; **weekly** wars reset Monday 00:00 MYT, last week's winner gets a crown 👑. Cozy original pixel-art look, kerbau mascot.
 
 Full plan: `docs/PRD.md`, `docs/DESIGN.md`, `docs/TECH_STACK.md`, `docs/ROADMAP.md`. If something here conflicts with those, ask.
 
@@ -57,7 +57,8 @@ negeri-wars/
 
 - Team codes: JHR KDH KTN MLK NSN PHG PRK PLS PNG SBH SWK SGR TRG KUL LBN PJY.
 - Defaults (live in Redis `nw:cfg`, tunable without deploy): `flushMs` 2000, `pollMs` 3000, `maxPerBatch` 50, `minIntervalMs` 1000, `deviceCap` 5000, `ipCap` 30000, `paused` 0.
-- State switch allowed once per day per device (enforced in the Lua script).
+- Scores are **weekly** (`mytWeek()` = the Monday, MYT). Anti-spam caps (`deviceCap`, `ipCap`) stay **daily** (`mytDay()`).
+- State switch allowed once per week per device (enforced in the Lua script).
 - `/api/tap` responses include the board, so tapping clients don't also poll.
 - `/api/board` is CDN-cached (`s-maxage=2, stale-while-revalidate=5`).
 - Cron `/api/cron/finalize` is idempotent and may run late (Hobby: within the hour). Crown falls back to computing from Redis.

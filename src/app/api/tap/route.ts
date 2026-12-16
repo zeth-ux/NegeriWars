@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { TapRequest, parseTapReply } from "@/lib/api";
-import { mytDay } from "@/lib/mytDay";
+import { mytDay, mytWeek } from "@/lib/mytDay";
 import { NotConfiguredError, TTL, keys, lua, redis } from "@/lib/redis";
 import { SESSION_COOKIE, SESSION_TTL_MS, makeSession, readSession, sessionSecret } from "@/lib/session";
 import { clientIp, hashIp } from "@/lib/ip";
@@ -32,13 +32,14 @@ export async function POST(req: NextRequest) {
     }
 
     const day = mytDay(new Date(now));
+    const week = mytWeek(new Date(now));
     const ipHash = hashIp(clientIp(req.headers), process.env.IP_HASH_SALT ?? "");
     const script = redis().createScript(lua("tap"));
     const raw = await script.exec(
-      [keys.cfg(), keys.dev(day, session.d), keys.ip(day, ipHash), keys.day(day)],
-      [state, String(n), String(now), String(TTL.device), String(TTL.day)],
+      [keys.cfg(), keys.dev(day, session.d), keys.ip(day, ipHash), keys.week(week), keys.player(week, session.d)],
+      [state, String(n), String(now), String(TTL.device), String(TTL.week)],
     );
-    const res = NextResponse.json(parseTapReply(raw, day), {
+    const res = NextResponse.json(parseTapReply(raw, week), {
       headers: { "Cache-Control": "no-store" },
     });
     if (newToken) {

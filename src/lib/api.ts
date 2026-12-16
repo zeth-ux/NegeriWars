@@ -16,16 +16,18 @@ export type TapStatus = "ok" | "capped" | "paused" | "slow" | "switch_denied";
 export type TapResponse = {
   status: TapStatus;
   accepted: number;
-  myToday: number;
+  /** This device's taps this week (for its current state). */
+  myWeek: number;
   myState: StateCode | null;
-  day: string;
+  /** Week id: its Monday, YYYY-MM-DD MYT. */
+  week: string;
   board: Board;
   flushMs: number;
   pollMs: number;
 };
 
 export type BoardResponse = {
-  day: string;
+  week: string;
   board: Board;
   serverTime: number;
   pollMs: number;
@@ -35,18 +37,18 @@ export type BoardResponse = {
 const STATUSES: TapStatus[] = ["ok", "capped", "paused", "slow", "switch_denied"];
 
 /** Parse the raw reply of src/lua/tap.lua. */
-export function parseTapReply(raw: unknown, day: string): TapResponse {
+export function parseTapReply(raw: unknown, week: string): TapResponse {
   if (!Array.isArray(raw) || raw.length < 7) throw new Error("bad tap reply");
-  const [status, accepted, mine, myState, flushMs, pollMs, dayHash] = raw;
+  const [status, accepted, mine, myState, flushMs, pollMs, weekHash] = raw;
   const s = String(status) as TapStatus;
   if (!STATUSES.includes(s)) throw new Error(`bad tap status ${String(status)}`);
   return {
     status: s,
     accepted: Number(accepted) || 0,
-    myToday: Number(mine) || 0,
+    myWeek: Number(mine) || 0,
     myState: isStateCode(myState) ? myState : null,
-    day,
-    board: toBoard(dayHash),
+    week,
+    board: toBoard(weekHash),
     flushMs: Number(flushMs) || 2000,
     pollMs: Number(pollMs) || 3000,
   };

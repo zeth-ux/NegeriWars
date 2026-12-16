@@ -28,26 +28,27 @@ const CREDITS: { code: StateCode; file: string; licence: "PD" | "CC BY-SA 3.0"; 
 export default function About() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-7 pb-10">
-      <Link href="/" className="min-h-11 self-start rounded-full border-2 border-ink bg-white px-4 py-2.5 text-sm font-bold">
+      <Link href="/" className="pixel-btn self-start px-4 py-2 text-[15px] font-bold [--btn:#f7e6c0] [--btn-d:#d9b97a]">
         ← Balik main
       </Link>
-      <h1 className="font-display title-lime text-[36px] leading-none font-black">Pasal Negeri Wars</h1>
+      <h1 className="title-pixel text-[36px] leading-none font-bold">Pasal Negeri Wars</h1>
 
-      <section className="glass flex flex-col gap-2 rounded-[22px] p-4 text-sm leading-relaxed">
-        <h2 className="font-display text-lg font-extrabold">Cara main</h2>
+      <section className="pixel-panel flex flex-col gap-2 p-5 text-[15px] leading-relaxed">
+        <h2 className="text-xl font-bold">Cara main</h2>
         <ol className="list-decimal space-y-1 pl-5">
-          <li>Pilih negeri kau. Boleh tukar sekali je sehari.</li>
-          <li>Tekan butang TEKAN! Setiap tap = 1 mata untuk negeri kau.</li>
-          <li>Leaderboard update tiap beberapa saat.</li>
-          <li>Reset tiap malam 12:00 MYT.</li>
+          <li>Pilih negeri kau. Boleh tukar sekali je seminggu.</li>
+          <li>Tekan kerbau! Setiap tap = 1 mata untuk negeri kau.</li>
+          <li>Tali dalam gelanggang condong ke negeri yang paling kuat tarik: jumlah minggu ni + siapa tengah laju sekarang.</li>
+          <li>Perang mingguan: reset tiap Isnin 12:00 pagi MYT.</li>
           <li>Ada had tap harian, supaya adil untuk semua.</li>
+          <li>Share kad kau, ajak geng negeri kau tarik sama!</li>
         </ol>
-        <h2 className="font-display mt-2 text-lg font-extrabold">Privasi</h2>
-        <p>Tak ada login. Kami simpan ID rawak dalam phone kau je, untuk had tap harian. IP disimpan dalam bentuk hash, bukan asal.</p>
+        <h2 className="mt-2 text-xl font-bold">Privasi</h2>
+        <p>Art pixel, kerbau dan bunyi semua dilukis/dijana sendiri untuk game ni. Tak ada login. Kami simpan ID rawak dalam phone kau je, untuk had tap harian. IP disimpan dalam bentuk hash, bukan asal.</p>
       </section>
 
-      <section className="glass flex flex-col gap-2 rounded-[22px] p-4 text-sm">
-        <h2 className="font-display text-lg font-extrabold">Kredit bendera</h2>
+      <section className="pixel-panel flex flex-col gap-2 p-5 text-[15px]">
+        <h2 className="text-xl font-bold">Kredit bendera</h2>
         <p className="leading-relaxed">
           Semua bendera dari Wikimedia Commons. Yang bertanda CC BY-SA 3.0 dilesenkan di bawah{" "}
           <a className="font-semibold underline" href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">
@@ -58,7 +59,7 @@ export default function About() {
         <ul className="flex flex-col gap-1.5">
           {CREDITS.map((c) => (
             <li key={c.code} className="flex items-center gap-2.5">
-              <Image src={`/flags/${c.code}.svg`} alt="" width={36} height={18} unoptimized className="shrink-0 rounded-[2px] shadow-[0_0_0_1px_rgba(14,34,51,.3)]" />
+              <Image src={`/flags/${c.code}.svg`} alt="" width={36} height={18} unoptimized className="pixelated shrink-0 shadow-[0_0_0_2px_#2b2233]" />
               <span className="min-w-0 flex-1">
                 <a
                   className="font-semibold underline"
