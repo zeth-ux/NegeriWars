@@ -9,8 +9,9 @@ export class NotConfiguredError extends Error {}
 
 export function redis(): Redis {
   if (client) return client;
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  // Vercel's Upstash Marketplace integration injects KV_REST_API_*; a manual setup uses UPSTASH_REDIS_REST_*.
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
   if (!url || !token) throw new NotConfiguredError("UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN missing");
   // Raw strings back; we parse numbers ourselves.
   client = new Redis({ url, token, automaticDeserialization: false });
