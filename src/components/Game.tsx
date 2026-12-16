@@ -30,7 +30,7 @@ export default function Game() {
       saveState(serverState);
       setState(serverState);
     }
-    setNotice(`Dah tukar hari ni. Kau wakil ${serverState ? STATES[serverState].name : "negeri lama"} sampai esok 🙏`);
+    setNotice(`Dah tukar hari ni. Kau wakil ${serverState ? STATES[serverState].name : "negeri lama"} sampai esok.`);
   }, []);
 
   if (!state || picking) {

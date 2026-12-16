@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Baloo_2, Inter } from "next/font/google";
+import { Inter, Rubik } from "next/font/google";
+import Scene from "@/components/Scene";
 import "./globals.css";
 
-const baloo = Baloo_2({ variable: "--font-baloo", subsets: ["latin"], weight: ["800"] });
+const rubik = Rubik({ variable: "--font-rubik", subsets: ["latin"], weight: ["600", "800", "900"] });
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
@@ -11,15 +12,18 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FFF8EC",
+  themeColor: "#0B3F6B",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ms" className={`${baloo.variable} ${inter.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans">{children}</body>
+    <html lang="ms" className={`${rubik.variable} ${inter.variable} h-full antialiased`}>
+      <body className="min-h-full font-sans">
+        <Scene />
+        {children}
+      </body>
     </html>
   );
 }

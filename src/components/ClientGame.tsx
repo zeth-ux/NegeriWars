@@ -7,7 +7,7 @@ const Game = dynamic(() => import("./Game"), {
   ssr: false,
   loading: () => (
     <main className="flex min-h-dvh items-center justify-center">
-      <p className="font-display text-3xl">Negeri Wars…</p>
+      <p className="font-display title-lime text-4xl font-black">Negeri Wars…</p>
     </main>
   ),
 });

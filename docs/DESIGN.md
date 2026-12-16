@@ -13,6 +13,9 @@ UI/UX for the building agent. Mobile first, playful, unmistakably Malaysian.
 
 ## Look and feel
 
+> **Update 16 Dec 2026 — meadow-sky redesign (current).** Painted sky background (deep teal → turquoise → pale horizon, giant pale planet arc, drifting clouds, wau bulan kite, Kinabalu-style mountain, swaying grass meadow), lime `#E4F84A` Rubik 900 headings with an ink drop, Inter body, frosted white cards, ink `#0E2233`. Each state shows its **real flag** (`public/flags/`). Line icons, no emoji in UI chrome. Jelly spring on the tap button, +1 pops, wobbling rows/cards, waving flags. The sticker/cream notes below are the original MVP look.
+
+
 - **Sticker / pasar malam energy:** chunky rounded cards, thick dark outlines (2 to 3 px), slight drop shadows, bold numbers, emoji used sparingly but proudly (👑 🔥 😤).
 - **Background:** warm cream `#FFF8EC` in light mode. `/tv` streamer view uses dark `#0B1020`.
 - **Ink:** `#111827` for text and outlines.

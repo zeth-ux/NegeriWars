@@ -1,61 +1,148 @@
 @import "tailwindcss";
 
+/* Meadow-sky theme (see docs/DESIGN.md). */
 @theme inline {
-  --color-cream: #fff8ec;
-  --color-ink: #111827;
-  --color-brand-red: #e11d48;
-  --color-brand-blue: #1e3a8a;
-  --color-brand-yellow: #facc15;
+  --color-ink: #0e2233;
+  --color-ink-soft: #3a5266;
+  --color-lime: #e4f84a;
+  --color-sky-deep: #0b3f6b;
+  --color-cream: #fffdf5;
+  --color-brand-red: #e8173f;
   --font-sans: var(--font-inter);
-  --font-display: var(--font-baloo);
+  --font-display: var(--font-rubik);
 }
 
-html,
+/* Only <html> gets a colour: a body background would paint over the fixed Scene. */
+html {
+  background: #1c6fa6;
+}
 body {
-  background: var(--color-cream);
   color: var(--color-ink);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Sticker / pasar malam look: thick ink outline + hard shadow. */
-@utility sticker {
-  border: 3px solid var(--color-ink);
-  box-shadow: 4px 4px 0 var(--color-ink);
+@utility glass {
+  background: rgb(255 255 255 / 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow:
+    0 10px 30px rgb(14 34 51 / 0.18),
+    inset 0 0 0 1px rgb(255 255 255 / 0.7);
+}
+
+@utility title-lime {
+  color: var(--color-lime);
+  text-shadow:
+    0 3px 0 var(--color-ink),
+    0 0 20px rgb(14 34 51 / 0.35);
 }
 
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }
 
+/* --- motion --- */
+@keyframes jellyA {
+  0% { transform: scale(1, 1); }
+  25% { transform: scale(1.08, 0.9); }
+  45% { transform: scale(0.95, 1.06); }
+  65% { transform: scale(1.03, 0.97); }
+  100% { transform: scale(1, 1); }
+}
+@keyframes jellyB {
+  0% { transform: scale(1, 1); }
+  25% { transform: scale(1.08, 0.9); }
+  45% { transform: scale(0.95, 1.06); }
+  65% { transform: scale(1.03, 0.97); }
+  100% { transform: scale(1, 1); }
+}
+@keyframes flutter {
+  0%, 100% { transform: perspective(140px) rotateY(0deg) skewY(0deg); }
+  50% { transform: perspective(140px) rotateY(-14deg) skewY(-2deg); }
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-3px) rotate(3deg); }
+}
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes idle-tilt {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+@keyframes drift {
+  from { transform: translateX(-30px); }
+  to { transform: translateX(30px); }
+}
+@keyframes kite {
+  0%, 100% { transform: translate(0, 0) rotate(-6deg); }
+  50% { transform: translate(-10px, -14px) rotate(7deg); }
+}
+@keyframes sway {
+  0%, 100% { transform: skewX(0deg); }
+  50% { transform: skewX(-7deg); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.9; }
+}
+@keyframes fly {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-60px, -12px); }
+}
+@keyframes pop-up {
+  0% { transform: translate(-50%, 0) scale(0.6) rotate(var(--r, 0deg)); opacity: 1; }
+  100% { transform: translate(-50%, -90px) scale(1.15) rotate(var(--r, 0deg)); opacity: 0; }
+}
+
+.anim-flutter { animation: flutter 2.4s ease-in-out infinite; transform-origin: left center; }
+.anim-bob { animation: bob 2.2s ease-in-out infinite; }
+.anim-ring { animation: pulse-ring 1.8s ease-out infinite; }
+.anim-sheet { animation: sheet-up 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.anim-idle { animation: idle-tilt 3s ease-in-out infinite; transform-origin: left bottom; }
+.anim-jellyA { animation: jellyA 0.55s ease-out; }
+.anim-jellyB { animation: jellyB 0.55s ease-out; }
+.anim-drift { animation: drift 14s ease-in-out infinite alternate; }
+.anim-kite { animation: kite 5s ease-in-out infinite; transform-origin: 60px 20px; }
+.anim-sway { animation: sway 3.2s ease-in-out infinite; transform-origin: bottom; transform-box: fill-box; }
+.anim-twinkle { animation: twinkle 3s ease-in-out infinite; }
+.anim-fly { animation: fly 18s linear infinite alternate; }
+.pop {
+  position: absolute;
+  pointer-events: none;
+  font-family: var(--font-rubik);
+  font-weight: 900;
+  font-size: 26px;
+  color: var(--color-lime);
+  text-shadow: 0 2px 0 var(--color-ink);
+  animation: pop-up 0.8s ease-out forwards;
+}
+
+.card-bounce { transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@media (hover: hover) {
+  .card-bounce:hover:not(:disabled) { transform: translateY(-4px) rotate(-2deg); }
+}
+.card-bounce:active:not(:disabled) { transform: scale(0.9, 1.08); }
+
 .tap-button {
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+  will-change: transform;
 }
-.tap-button:active:not(:disabled) {
-  transform: translate(3px, 3px) scale(0.94);
-  box-shadow: 1px 1px 0 var(--color-ink);
-}
-
-@keyframes sheet-up {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-.sheet-up {
-  animation: sheet-up 200ms ease-out;
-}
+.tap-button:focus-visible { outline: 4px solid #fff; outline-offset: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .tap-button,
-  .sheet-up {
-    transition: none;
-    animation: none;
-  }
+  .anim-flutter, .anim-bob, .anim-ring, .anim-sheet, .anim-idle, .anim-jellyA, .anim-jellyB,
+  .anim-drift, .anim-kite, .anim-sway, .anim-twinkle, .anim-fly { animation: none; }
+  .card-bounce { transition: none; }
+  .pop { display: none; }
 }
