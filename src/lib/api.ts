@@ -1,0 +1,53 @@
+import { z } from "zod";
+import { STATE_CODES, isStateCode, type StateCode } from "@/config/states";
+import { toBoard, type Board } from "./board";
+
+// Shared request/response shapes for /api/tap and /api/board (client + server).
+
+export const TapRequest = z.object({
+  state: z.enum(STATE_CODES),
+  n: z.number().int().min(1).max(1000),
+  seq: z.number().int().min(0).optional(),
+});
+export type TapRequest = z.infer<typeof TapRequest>;
+
+export type TapStatus = "ok" | "capped" | "paused" | "slow" | "switch_denied";
+
+export type TapResponse = {
+  status: TapStatus;
+  accepted: number;
+  myToday: number;
+  myState: StateCode | null;
+  day: string;
+  board: Board;
+  flushMs: number;
+  pollMs: number;
+};
+
+export type BoardResponse = {
+  day: string;
+  board: Board;
+  serverTime: number;
+  pollMs: number;
+  paused: boolean;
+};
+
+const STATUSES: TapStatus[] = ["ok", "capped", "paused", "slow", "switch_denied"];
+
+/** Parse the raw reply of src/lua/tap.lua. */
+export function parseTapReply(raw: unknown, day: string): TapResponse {
+  if (!Array.isArray(raw) || raw.length < 7) throw new Error("bad tap reply");
+  const [status, accepted, mine, myState, flushMs, pollMs, dayHash] = raw;
+  const s = String(status) as TapStatus;
+  if (!STATUSES.includes(s)) throw new Error(`bad tap status ${String(status)}`);
+  return {
+    status: s,
+    accepted: Number(accepted) || 0,
+    myToday: Number(mine) || 0,
+    myState: isStateCode(myState) ? myState : null,
+    day,
+    board: toBoard(dayHash),
+    flushMs: Number(flushMs) || 2000,
+    pollMs: Number(pollMs) || 3000,
+  };
+}

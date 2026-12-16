@@ -20,7 +20,8 @@ negeri-wars/
 │   ├── components/
 │   ├── config/states.ts     # 16 teams: code, name, colour, text colour, population
 │   ├── lib/                 # redis, supabase (server-only), session cookie, mytDay, turnstile
-│   └── lua/tap.lua          # the single tap script
+│   ├── hooks/useGame.ts     # tap batching + polling
+│   └── lua/tap.lua          # the single tap script (+ board.lua read)
 ├── public/map/malaysia.svg  # simplified map (v2)
 ├── supabase/migrations/
 ├── vercel.json              # cron + region
@@ -64,11 +65,13 @@ negeri-wars/
 
 ## Commands
 
-<!-- Fill in once scaffolded. -->
-- Dev: `npm run dev`
+- Dev: `npm run dev` (needs `.env.local`; copy `.env.example`)
+- Build: `npm run build`
 - Lint / typecheck: `npm run lint && npm run typecheck`
 - Tests: `npm test`
 - New migration: `supabase migration new <name>`
+- Lua scripts (`src/lua/*.lua`) are unit-tested with fengari against `src/lua/fakeRedis.ts`. Add a case to `tap.test.ts` for every script change.
+- Next.js here is 16.x with Cache Components on: read `node_modules/next/dist/docs/` before using an API you're unsure of (see AGENTS.md).
 
 ## How to work with Imran
 

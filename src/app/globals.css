@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-cream: #fff8ec;
+  --color-ink: #111827;
+  --color-brand-red: #e11d48;
+  --color-brand-blue: #1e3a8a;
+  --color-brand-yellow: #facc15;
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-baloo);
+}
+
+html,
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Sticker / pasar malam look: thick ink outline + hard shadow. */
+@utility sticker {
+  border: 3px solid var(--color-ink);
+  box-shadow: 4px 4px 0 var(--color-ink);
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.tap-button {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+}
+.tap-button:active:not(:disabled) {
+  transform: translate(3px, 3px) scale(0.94);
+  box-shadow: 1px 1px 0 var(--color-ink);
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.sheet-up {
+  animation: sheet-up 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tap-button,
+  .sheet-up {
+    transition: none;
+    animation: none;
+  }
+}

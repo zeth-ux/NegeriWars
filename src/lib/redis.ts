@@ -1,0 +1,43 @@
+import "server-only";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { Redis } from "@upstash/redis";
+
+let client: Redis | null = null;
+
+export class NotConfiguredError extends Error {}
+
+export function redis(): Redis {
+  if (client) return client;
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) throw new NotConfiguredError("UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN missing");
+  // Raw strings back; we parse numbers ourselves.
+  client = new Redis({ url, token, automaticDeserialization: false });
+  return client;
+}
+
+const prefix = () => process.env.NW_KEY_PREFIX ?? "dev:";
+
+export const keys = {
+  cfg: () => `${prefix()}nw:cfg`,
+  day: (day: string) => `${prefix()}nw:day:${day}`,
+  dev: (day: string, deviceId: string) => `${prefix()}nw:dev:${day}:${deviceId}`,
+  ip: (day: string, ipHash: string) => `${prefix()}nw:ip:${day}:${ipHash}`,
+};
+
+export const TTL = {
+  device: 26 * 60 * 60,
+  day: 3 * 24 * 60 * 60,
+};
+
+// Lua sources ship with the functions via outputFileTracingIncludes in next.config.ts.
+const luaCache = new Map<string, string>();
+export function lua(name: "tap" | "board"): string {
+  let src = luaCache.get(name);
+  if (!src) {
+    src = readFileSync(path.join(process.cwd(), "src", "lua", `${name}.lua`), "utf8");
+    luaCache.set(name, src);
+  }
+  return src;
+}
