@@ -13,6 +13,8 @@ import { FlameIcon, InfoIcon, ListIcon, ShareIcon, SoundOffIcon, SoundOnIcon, Sw
 import Kerbau from "./Kerbau";
 import { FullBoardSheet } from "./Leaderboard";
 import TugRing from "./TugRing";
+import MapView from "./MapView";
+import type { TerritoryMode } from "@/lib/territory";
 
 const nf = new Intl.NumberFormat("en-MY");
 
@@ -43,6 +45,23 @@ function overtaker(prev: Board | null, now: Board, me: StateCode): StateCode | n
   return best;
 }
 
+type View = "tali" | "peta";
+
+function loadPref<T extends string>(key: string, ok: readonly T[], fallback: T): T {
+  try {
+    const v = localStorage.getItem(key) as T | null;
+    return v && ok.includes(v) ? v : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function savePref(key: string, v: string) {
+  try {
+    localStorage.setItem(key, v);
+  } catch {}
+}
+
 function ringSize() {
   return Math.round(Math.min(window.innerWidth - 36, 340, Math.max(250, window.innerHeight * 0.42)));
 }
@@ -53,6 +72,17 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
   const [sheet, setSheet] = useState(false);
   const [sound, setSound] = useState(loadSoundOn);
   const [size] = useState(ringSize);
+  const [view, setView] = useState<View>(() => loadPref<View>("nw.view", ["tali", "peta"], "tali"));
+  const [mapMode, setMapMode] = useState<TerritoryMode>(() => loadPref<TerritoryMode>("nw.mapMode", ["total", "capita"], "total"));
+  const pickView = (v: View) => {
+    setView(v);
+    savePref("nw.view", v);
+  };
+  const flipMapMode = () => {
+    const next = mapMode === "total" ? "capita" : "total";
+    setMapMode(next);
+    savePref("nw.mapMode", next);
+  };
   const [sharing, setSharing] = useState<string | null>(null);
 
   const rows = useMemo(() => rankBoard(game.board), [game.board]);
@@ -141,8 +171,33 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
         <span>{status}</span>
       </p>
 
-      <div className="pt-3">
-        <TugRing board={game.board} mine={state} size={size} crown={game.crown} />
+      <div className="relative mx-auto pt-3" style={{ width: size }}>
+        {view === "tali" ? (
+          <TugRing board={game.board} mine={state} size={size} crown={game.crown} />
+        ) : (
+          <MapView board={game.board} mine={state} size={size} mode={mapMode} crown={game.crown} />
+        )}
+        <div className="absolute top-2 -right-1 z-[5] flex flex-col gap-1.5" role="group" aria-label="Pilih paparan">
+          {(["tali", "peta"] as const).map((v) => (
+            <button
+              key={v}
+              onClick={() => pickView(v)}
+              aria-pressed={view === v}
+              className={`pixel-btn px-2 py-1 text-[13px] font-bold ${view === v ? "[--btn:#ffd23f] [--btn-d:#c98f17]" : "[--btn:#f7e6c0] [--btn-d:#d9b97a]"}`}
+            >
+              {v === "tali" ? "Tali" : "Peta"}
+            </button>
+          ))}
+        </div>
+        {view === "peta" && (
+          <button
+            onClick={flipMapMode}
+            aria-label={mapMode === "total" ? "Kira ikut jumlah tap. Tekan untuk ikut per kepala" : "Kira ikut tap per kepala. Tekan untuk ikut jumlah"}
+            className="pixel-btn absolute top-2 -left-1 z-[5] px-2 py-1 text-[12px] leading-tight font-bold [--btn:#8fd3ff] [--btn-d:#4f9fcf]"
+          >
+            {mapMode === "total" ? "Ikut: Jumlah" : "Ikut: Per kepala"}
+          </button>
+        )}
       </div>
 
       <div className="mt-1 flex justify-center">
@@ -153,7 +208,7 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
         <Flag code={state} width={34} className="pixel-ring" />
         <div className="flex min-w-0 flex-1 flex-col leading-none">
           <span className="text-[12px] text-ink-soft">Tap kau minggu ni</span>
-          <span className="tabular text-[26px] font-bold">{nf.format(game.myWeek)}</span>
+          <span className={`tabular font-bold ${game.myWeek >= 1_000_000 ? "text-[18px]" : game.myWeek >= 10_000 ? "text-[22px]" : "text-[26px]"}`}>{nf.format(game.myWeek)}</span>
           <span className="sr-only" aria-live="polite">
             {nf.format(game.myConfirmed)} tap untuk {me.name}
           </span>

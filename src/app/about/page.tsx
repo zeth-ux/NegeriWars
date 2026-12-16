@@ -47,6 +47,21 @@ export default function About() {
         <p>Art pixel, kerbau dan bunyi semua dilukis/dijana sendiri untuk game ni. Tak ada login. Kami simpan ID rawak dalam phone kau je, untuk had tap harian. IP disimpan dalam bentuk hash, bukan asal.</p>
       </section>
 
+      <section className="pixel-panel flex flex-col gap-2 p-5 text-[15px] leading-relaxed">
+        <h2 className="text-xl font-bold">Kredit peta</h2>
+        <p>
+          Bentuk sempadan negeri dalam paparan Peta dilukis semula jadi piksel daripada data{" "}
+          <a className="underline" href="https://www.geoboundaries.org/" target="_blank" rel="noreferrer">
+            geoBoundaries
+          </a>
+          , © OpenStreetMap contributors, di bawah{" "}
+          <a className="underline" href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noreferrer">
+            ODbL
+          </a>
+          . Borneo dilukis lebih kecil supaya muat skrin telefon.
+        </p>
+      </section>
+
       <section className="pixel-panel flex flex-col gap-2 p-5 text-[15px]">
         <h2 className="text-xl font-bold">Kredit bendera</h2>
         <p className="leading-relaxed">
