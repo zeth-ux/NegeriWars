@@ -66,7 +66,7 @@ export default function About() {
         <h2 className="text-xl font-bold">Kredit bendera</h2>
         <p className="leading-relaxed">
           Semua bendera dari Wikimedia Commons. Yang bertanda CC BY-SA 3.0 dilesenkan di bawah{" "}
-          <a className="font-semibold underline" href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">
+          <a className="font-bold underline" href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">
             Creative Commons BY-SA 3.0
           </a>
           ; yang lain domain awam. Perubahan: viewBox ditambah supaya boleh skala.
@@ -77,7 +77,7 @@ export default function About() {
               <Image src={`/flags/${c.code}.svg`} alt="" width={36} height={18} unoptimized className="pixelated shrink-0 shadow-[0_0_0_2px_#2b2233]" />
               <span className="min-w-0 flex-1">
                 <a
-                  className="font-semibold underline"
+                  className="font-bold underline"
                   href={`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(c.file)}`}
                   target="_blank"
                   rel="noreferrer"

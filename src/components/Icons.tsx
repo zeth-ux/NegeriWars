@@ -40,3 +40,21 @@ export const CrownIcon = make(["o..o..o", "oo.o.oo", "ooooooo", "ooooooo", ".ooo
 export const FlameIcon = make(["...o...", "..oo...", "..ooo.o", ".oooooo", "ooo.ooo", "oo...oo", ".ooooo."]);
 export const ArrowIcon = make(["...o...", "...oo..", "oooooo.", "ooooooo", "oooooo.", "...oo..", "...o..."]);
 export const WifiOffIcon = make(["o.......", ".ooooo..", "o.o...o.", "..ooo...", ".o..o...", "...oo.o.", "......o.", "...o...o"]);
+export const TrophyIcon = make(["ooooooo", "o.ooo.o", "o.ooo.o", ".ooooo.", "..ooo..", "...o...", "..ooo..", ".ooooo."]);
+export const LockIcon = make(["..ooo..", ".o...o.", ".o...o.", "ooooooo", "ooo.ooo", "ooo.ooo", "ooooooo"]);
+export const RopeIcon = make(["..ooo..", ".o...o.", "o.ooo.o", "o.o.o.o", "o.ooo.o", ".o...o.", "..ooo.."]);
+export const MapIcon = make(["o.....", "oooo..", "ooooo.", "oooo..", "o.....", "o.....", "o....."]);
+
+// Badge pictures (8x8), drawn in the badge's tier colour.
+export const BADGE_ICONS = {
+  star: make(["...oo...", "...oo...", "oooooooo", ".oooooo.", "..oooo..", ".oo..oo.", ".o....o.", "........"]),
+  flame: make(["...o....", "...oo...", "..ooo.o.", ".oooooo.", "ooo.oooo", "oo...ooo", "oo...oo.", ".ooooo.."]),
+  bolt: make(["....ooo.", "...ooo..", "..ooo...", ".oooooo.", "...ooo..", "..ooo...", ".oo.....", "o......."]),
+  kerbau: make(["o......o", "oo....oo", ".oooooo.", ".o.oo.o.", ".oooooo.", "..oooo..", "..o..o..", "...oo..."]),
+  crown: make(["o..oo..o", "oo.oo.oo", "oooooooo", "oooooooo", "o.o..o.o", "oooooooo", "........", "........"]),
+  map: make(["oo..oo..", "oooooooo", "o.oo.oo.", "oo.oo.oo", "o.oo.oo.", "oooooooo", "..oo..oo", "........"]),
+  calendar: make([".o..o...", "oooooooo", "o......o", "o.o.o.oo", "o......o", "o.o.oo.o", "oooooooo", "........"]),
+  share: make(["...o....", "..ooo...", ".o.o.o..", "...o....", "o..o..o.", "o.....o.", "ooooooo.", "........"]),
+  moon: make(["..oooo..", ".ooo....", "ooo.....", "ooo.....", "ooo.....", ".ooo...o", "..ooooo.", "........"]),
+  clock: make(["..oooo..", ".o.o..o.", "o..o...o", "o..ooo.o", "o......o", ".o....o.", "..oooo..", "........"]),
+} as const;

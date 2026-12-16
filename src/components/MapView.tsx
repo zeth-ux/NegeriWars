@@ -9,6 +9,7 @@ import { reducedMotion } from "@/pixel/canvas";
 import { hash01, mix, rgb } from "@/pixel/grid";
 import Flag from "./Flag";
 import { CrownIcon } from "./Icons";
+import Num from "./Num";
 
 type Props = { board: Board; mine: StateCode; width: number; height: number; mode: TerritoryMode; crown?: Crown };
 
@@ -182,11 +183,11 @@ export default function MapView({ board, mine, width: boxW, height: boxH, mode, 
         {STATES[STATE_CODES[leader]].name} kuasai {pct(share[leader])} peta. {STATES[mine].name} {pct(mineShare)}.
       </figcaption>
       <p className="pixel-chip absolute top-12 left-2 z-[3] !px-2 text-[13px] leading-tight" aria-hidden="true">
-        <b>{STATES[STATE_CODES[leader]].short}</b> kuasai {pct(share[leader])}
+        <b>{STATES[STATE_CODES[leader]].short}</b> kuasai <Num text={pct(share[leader])} />
         {STATE_CODES[leader] !== mine && (
           <>
             <br />
-            {STATES[mine].short} {pct(mineShare)}
+            {STATES[mine].short} <Num text={pct(mineShare)} />
           </>
         )}
       </p>

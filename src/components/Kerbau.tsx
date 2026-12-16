@@ -6,7 +6,7 @@ import { useJelly } from "@/hooks/useJelly";
 import { buzz, moo, pop } from "@/lib/feedback";
 import { mix, rgb } from "@/pixel/grid";
 import { paint } from "@/pixel/canvas";
-import { kerbau, KERBAU_SIZE, type KerbauFrame } from "@/pixel/kerbau";
+import { kerbau, KERBAU_SIZE, type KerbauFrame, type KerbauGear } from "@/pixel/kerbau";
 
 const DEFAULT_SCALE = 6;
 const MAX_POPS = 14;
@@ -18,6 +18,9 @@ type Props = {
   sound: boolean;
   /** Returns false when the tap was ignored (rate cap, blocked). */
   onTap: () => boolean;
+  /** Called after each accepted tap with the current combo. */
+  onHit?: (combo: number) => void;
+  gear?: readonly KerbauGear[];
   /** Pixel scale of the sprite (6 normally, smaller when floating over the map). */
   scale?: number;
 };
@@ -31,15 +34,22 @@ function shade(hex: string): string {
 }
 
 /** The kerbau IS the tap button: it squashes, moos, blinks, and throws +1s. */
-export default function Kerbau({ me, disabled, sound, onTap, scale = DEFAULT_SCALE }: Props) {
+export default function Kerbau({ me, disabled, sound, onTap, onHit, gear = [], scale = DEFAULT_SCALE }: Props) {
   const { ref: jellyRef, kick } = useJelly<HTMLButtonElement>();
   const canvas = useRef<HTMLCanvasElement>(null);
   const fx = useRef<HTMLDivElement>(null);
   const comboEl = useRef<HTMLSpanElement>(null);
   const st = useRef({ frame: "idle" as KerbauFrame, until: 0, combo: 0, lastTap: 0, taps: 0 });
+  const gearRef = useRef(gear);
+  const gearKey = gear.join(",");
+  useEffect(() => {
+    gearRef.current = gear;
+    if (canvas.current) paint(canvas.current, kerbau(st.current.frame, me.colour, shade(me.colour), gear));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gearKey]);
 
   const draw = (frame: KerbauFrame) => {
-    if (canvas.current) paint(canvas.current, kerbau(frame, me.colour, shade(me.colour)));
+    if (canvas.current) paint(canvas.current, kerbau(frame, me.colour, shade(me.colour), gearRef.current));
   };
 
   // Idle life: blink every few seconds, back to idle after a moo.
@@ -95,6 +105,7 @@ export default function Kerbau({ me, disabled, sound, onTap, scale = DEFAULT_SCA
     s.combo = now - s.lastTap < COMBO_GAP_MS ? s.combo + 1 : 1;
     s.lastTap = now;
     s.taps++;
+    onHit?.(s.combo);
     s.frame = s.combo >= 20 ? "happy" : "moo";
     s.until = now + 150;
     draw(s.frame);

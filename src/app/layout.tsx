@@ -3,7 +3,7 @@ import { Pixelify_Sans } from "next/font/google";
 import Scene from "@/components/Scene";
 import "./globals.css";
 
-const pixel = Pixelify_Sans({ variable: "--font-pixel", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
+const pixel = Pixelify_Sans({ variable: "--font-pixel", subsets: ["latin"], weight: ["400", "700"] });
 
 export const metadata: Metadata = {
   title: "Negeri Wars: tarik tali untuk negeri kau",

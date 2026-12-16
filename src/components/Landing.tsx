@@ -11,6 +11,7 @@ import { loadMusicOn, refreshMusic, saveMusicOn, setMusicLevel } from "@/lib/mus
 import { loadSoundOn, saveSoundOn } from "@/lib/feedback";
 import { KerbauPortrait } from "./Picker";
 import Countdown from "./Countdown";
+import Num from "./Num";
 
 type Props = { mine: StateCode | null; onStart: () => void };
 
@@ -99,7 +100,7 @@ export default function Landing({ mine, onStart }: Props) {
         {live && live.total > 0 && (
           <span className="pixel-chip flex items-center gap-1.5">
             <FlameIcon size={14} />
-            {nf.format(live.total)} tap minggu ni
+            <Num text={nf.format(live.total)} /> tap minggu ni
           </span>
         )}
         {live?.leader && (

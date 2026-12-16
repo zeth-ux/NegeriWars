@@ -4,6 +4,7 @@ import { STATES, type StateCode } from "@/config/states";
 import type { Row } from "@/lib/board";
 import Flag from "./Flag";
 import { CrownIcon } from "./Icons";
+import Num from "./Num";
 
 const nf = new Intl.NumberFormat("en-MY");
 
@@ -23,13 +24,13 @@ export function BoardRow({ row, mine, prevRank, max }: { row: Row; mine: boolean
       <div key={row.total} className={`anim-jellyA relative flex items-center gap-2.5 px-2.5 py-1.5 ${mine ? "bg-lime" : "bg-parch-d/50"}`}>
         {/* progress bar in the state's colour */}
         <span aria-hidden className="absolute inset-y-0 left-0 opacity-25" style={{ width: `${pct}%`, background: s.colour }} />
-        <span className="relative w-6 text-center text-[18px] font-bold">{row.rank === 1 && row.total > 0 ? <CrownIcon size={18} color="#c98f17" /> : row.rank}</span>
+        <span className="relative flex w-6 justify-center">{row.rank === 1 && row.total > 0 ? <CrownIcon size={18} color="#c98f17" /> : <Num text={String(row.rank)} px={2} bold />}</span>
         <Flag code={row.code} width={34} className="pixel-ring relative" />
-        <span className={`relative min-w-0 flex-1 truncate text-[15px] ${mine ? "font-bold" : "font-medium"}`}>{s.name}</span>
+        <span className={`relative min-w-0 flex-1 truncate text-[15px] ${mine ? "font-bold" : "font-normal"}`}>{s.name}</span>
         <span className="relative w-3 text-center text-[11px]" aria-hidden>
           {move > 0 ? <span className="text-green-700">▲</span> : move < 0 ? <span className="text-brand-red">▼</span> : null}
         </span>
-        <span className="tabular relative min-w-14 text-right text-[17px] font-bold">{nf.format(row.total)}</span>
+        <span className="relative flex min-w-14 justify-end"><Num text={nf.format(row.total)} px={2} bold /></span>
       </div>
     </li>
   );

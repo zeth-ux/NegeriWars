@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { STATES, STATE_LIST, type StateCode } from "@/config/states";
 import { paint } from "@/pixel/canvas";
 import { mix, rgb } from "@/pixel/grid";
-import { kerbau, KERBAU_SIZE } from "@/pixel/kerbau";
+import { kerbau, KERBAU_SIZE, type KerbauGear } from "@/pixel/kerbau";
 import { setMusicLevel } from "@/lib/music";
 import Flag from "./Flag";
 import { ArrowIcon, ClockIcon, InfoIcon } from "./Icons";
@@ -24,11 +24,11 @@ export function shade(hex: string) {
 }
 
 /** Static kerbau wearing a state's bandana. */
-export function KerbauPortrait({ colour, scale }: { colour: string; scale: number }) {
+export function KerbauPortrait({ colour, scale, gear = [] }: { colour: string; scale: number; gear?: readonly KerbauGear[] }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (ref.current) paint(ref.current, kerbau("happy", colour, shade(colour)));
-  }, [colour]);
+    if (ref.current) paint(ref.current, kerbau("happy", colour, shade(colour), gear));
+  }, [colour, gear]);
   return <canvas ref={ref} className="pixelated anim-bob" style={{ width: KERBAU_SIZE.w * scale, height: KERBAU_SIZE.h * scale }} />;
 }
 

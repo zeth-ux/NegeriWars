@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatWeekCountdown, msUntilWeekReset } from "@/lib/mytDay";
 import { ClockIcon } from "./Icons";
+import { NumText } from "./Num";
 
 /** Chip with time left to the weekly reset (Monday 00:00 MYT). Calls onReset when it wraps. */
 export default function Countdown({ onReset }: { onReset: () => void }) {
@@ -27,7 +28,9 @@ export default function Countdown({ onReset }: { onReset: () => void }) {
   return (
     <span className="pixel-chip tabular flex h-10 items-center gap-1.5 !px-2 text-[15px]" aria-label={`Reset mingguan dalam ${formatWeekCountdown(ms)}`}>
       <ClockIcon size={14} />
-      <span aria-hidden>{formatWeekCountdown(ms)}</span>
+      <span aria-hidden className="flex items-center gap-1">
+        <NumText text={formatWeekCountdown(ms)} />
+      </span>
     </span>
   );
 }

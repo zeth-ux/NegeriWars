@@ -178,7 +178,7 @@ export default function TugRing({ board, mine, size, crown = null }: Props) {
 
     const loop = (t: number) => {
       raf = requestAnimationFrame(loop);
-      if (document.hidden || t - last < 33) return;
+      if (document.hidden || t - last < 50) return; // 20 fps is plenty for stepped pixel art
       last = t;
       draw(t);
     };
@@ -189,6 +189,7 @@ export default function TugRing({ board, mine, size, crown = null }: Props) {
 
   const flagR = (R + 15) * PX;
   return (
+    <>
     <figure className="relative mx-auto" style={{ width: S * PX, height: S * PX }} aria-label="Tarik tali">
       <canvas ref={canvas} className="pixelated absolute inset-0" style={{ width: S * PX, height: S * PX }} />
       {STATE_LIST.map((st) => {
@@ -212,32 +213,29 @@ export default function TugRing({ board, mine, size, crown = null }: Props) {
           </div>
         );
       })}
-      {crown && (
-        <p className="pixel-chip absolute -top-1 -left-1 z-[3] flex items-center gap-1.5 !px-2 text-[12px] leading-none">
-          <CrownIcon size={14} color="#c98f17" />
-          <span>
-            Juara lepas
-            <br />
-            <b>{STATES[crown.state].short}</b>
-          </span>
-        </p>
-      )}
       <figcaption className="sr-only">
         {crown ? `Juara minggu lepas: ${STATES[crown.state].name}. ` : ""}
         {lean ? `Tali condong ke ${STATES[lean].name}` : "Tali seimbang"}
       </figcaption>
-      <p
-        className="pixel-chip absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap"
-        aria-hidden="true"
-      >
-        {lean ? (
-          <>
-            Tali condong ke <b style={{ color: lean === mine ? "#b8860b" : undefined }}>{STATES[lean].short}</b>
-          </>
-        ) : (
-          "Tali seimbang… tarik!"
-        )}
-      </p>
     </figure>
+      {/* Captions sit under the ring, never on top of the flags. */}
+      <div className="mt-1 flex items-center justify-center gap-2 text-[13px] leading-none" aria-hidden="true">
+        <span className="pixel-chip flex items-center gap-1.5 !px-2 py-1.5 whitespace-nowrap">
+          {lean ? (
+            <>
+              Condong ke <b style={{ color: lean === mine ? "#a2700a" : undefined }}>{STATES[lean].short}</b>
+            </>
+          ) : (
+            "Seimbang… tarik!"
+          )}
+        </span>
+        {crown && (
+          <span className="pixel-chip flex items-center gap-1.5 !px-2 py-1.5 whitespace-nowrap">
+            <CrownIcon size={13} color="#c98f17" />
+            <b>{STATES[crown.state].short}</b>
+          </span>
+        )}
+      </div>
+    </>
   );
 }

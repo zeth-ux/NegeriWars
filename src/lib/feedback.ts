@@ -89,3 +89,24 @@ export function moo() {
 export function buzz() {
   if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(8);
 }
+
+/** Little rising fanfare for badges and checkpoints. */
+export function fanfare(big = false) {
+  const a = audio();
+  if (!a) return;
+  const t0 = a.currentTime + 0.02;
+  const notes = big ? [587, 740, 880, 1175, 880, 1175] : [587, 740, 880, 1175];
+  notes.forEach((f, i) => {
+    const t = t0 + i * 0.09;
+    const o = a.createOscillator();
+    const g = a.createGain();
+    o.type = "square";
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.07, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (i === notes.length - 1 ? 0.5 : 0.12));
+    o.connect(g).connect(a.destination);
+    o.start(t);
+    o.stop(t + 0.55);
+  });
+}

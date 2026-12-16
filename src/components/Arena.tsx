@@ -9,13 +9,19 @@ import { shareCard } from "@/lib/shareCard";
 import { useGame, type Banner } from "@/hooks/useGame";
 import Countdown from "./Countdown";
 import Flag from "./Flag";
-import { FlameIcon, InfoIcon, ListIcon, ShareIcon, SoundOffIcon, SoundOnIcon, SwapIcon, WifiOffIcon } from "./Icons";
+import { FlameIcon, InfoIcon, ListIcon, MapIcon, RopeIcon, ShareIcon, SoundOffIcon, SoundOnIcon, SwapIcon, TrophyIcon, WifiOffIcon } from "./Icons";
 import Kerbau from "./Kerbau";
 import { FullBoardSheet } from "./Leaderboard";
 import TugRing from "./TugRing";
 import { refreshMusic, setMusicLevel } from "@/lib/music";
 import MapView from "./MapView";
 import type { TerritoryMode } from "@/lib/territory";
+import Num from "./Num";
+import { useAchievements } from "@/hooks/useAchievements";
+import type { Stats } from "@/lib/achievements";
+import Fireworks from "./Fireworks";
+import AchievementToast from "./AchievementToast";
+import RecordSheet from "./RecordSheet";
 
 const nf = new Intl.NumberFormat("en-MY");
 
@@ -74,6 +80,8 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
   const [sheet, setSheet] = useState(false);
   const [sound, setSound] = useState(loadSoundOn);
   const [size] = useState(ringSize);
+  // Shorter phones get a slightly smaller kerbau so the ring captions fit.
+  const [kScale] = useState(() => (window.innerHeight < 800 ? 5 : 6));
   // Map stage fills whatever height is left between the top chips and the bottom panel.
   const stageRef = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<{ w: number; h: number } | null>(null);
@@ -110,6 +118,8 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
   const gap = gapAbove(rows, state);
   const passedBy = overtaker(game.prevBoard, game.serverBoard, state);
   const disabled = game.banner === "capped" || game.banner === "paused";
+  const ach = useAchievements({ state, board: game.serverBoard, week: game.week, rank: myRow.total > 0 ? myRow.rank : 0, sound });
+  const [rec, setRec] = useState<Stats | null>(null);
 
   const toggleSound = () => {
     const on = !sound;
@@ -130,6 +140,7 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
     try {
       const res = await shareCard({ state, myWeek: game.myWeek, rank: myRow.total > 0 ? myRow.rank : 0 });
       setSharing(res === "downloaded" ? "Kad dah download. Post kat story!" : null);
+      ach.onShare();
     } catch {
       setSharing("Alamak, tak jadi. Cuba lagi.");
     }
@@ -144,9 +155,9 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
     status = (
       <>
         <b>
-          {me.short} #{myRow.rank}
+          {me.short} <Num text={`#${myRow.rank}`} bold />
         </b>{" "}
-        · <span className="tabular">{nf.format(gap.gap)}</span> lagi potong {STATES[gap.above].short}
+        · <Num text={nf.format(gap.gap)} /> lagi potong {STATES[gap.above].short}
       </>
     );
 
@@ -200,7 +211,10 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
             onClick={() => pickView(v)}
             className={`pixel-btn px-3 py-1 text-[14px] font-bold ${view === v ? "[--btn:#ffd23f] [--btn-d:#c98f17]" : "[--btn:#f7e6c0] [--btn-d:#d9b97a]"}`}
           >
-            {v === "tali" ? "🪢 Tarik Tali" : "🗺️ Rebut Tanah"}
+            <span className="flex items-center gap-1.5">
+              {v === "tali" ? <RopeIcon size={14} /> : <MapIcon size={16} />}
+              {v === "tali" ? "Tarik Tali" : "Rebut Tanah"}
+            </span>
           </button>
         ))}
       </div>
@@ -211,7 +225,7 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
             <TugRing board={game.board} mine={state} size={size} crown={game.crown} />
           </div>
           <div className="mt-1 flex justify-center">
-            <Kerbau me={me} disabled={disabled} sound={sound} onTap={game.tap} />
+            <Kerbau me={me} disabled={disabled} sound={sound} onTap={game.tap} onHit={ach.onHit} gear={ach.gear} scale={kScale} />
           </div>
         </>
       ) : (
@@ -225,20 +239,34 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
             {mapMode === "total" ? "Ikut: Jumlah" : "Ikut: Per kepala"}
           </button>
           <div className="absolute right-1 bottom-1 z-[6]">
-            <Kerbau me={me} disabled={disabled} sound={sound} onTap={game.tap} scale={stage && stage.w >= 380 ? 5 : 4} />
+            <Kerbau me={me} disabled={disabled} sound={sound} onTap={game.tap} onHit={ach.onHit} gear={ach.gear} scale={stage && stage.w >= 380 ? 5 : 4} />
           </div>
         </div>
       )}
 
       <section className="pixel-panel mt-auto flex items-center gap-2 px-4 py-3">
-        <Flag code={state} width={34} className="pixel-ring" />
-        <div className="flex min-w-0 flex-1 flex-col leading-none">
-          <span className="text-[12px] text-ink-soft">Tap kau minggu ni</span>
-          <span className={`tabular font-bold ${game.myWeek >= 1_000_000 ? "text-[18px]" : game.myWeek >= 10_000 ? "text-[22px]" : "text-[26px]"}`}>{nf.format(game.myWeek)}</span>
-          <span className="sr-only" aria-live="polite">
-            {nf.format(game.myConfirmed)} tap untuk {me.name}
+        <button
+          onClick={() => setRec(ach.snapshot())}
+          aria-label="Rekod dan lencana kau"
+          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+        >
+          <span className="relative">
+            <Flag code={state} width={34} className="pixel-ring" />
+            <span className="absolute -right-2 -bottom-3 flex items-center gap-0.5 bg-gold px-1 py-0.5 text-[10px] leading-none shadow-[0_0_0_2px_#2b2233]">
+              <TrophyIcon size={9} />
+              <Num text={String(ach.unlockedCount)} px={1} />
+            </span>
           </span>
-        </div>
+          <div className="flex min-w-0 flex-1 flex-col leading-none">
+            <span className="text-[12px] text-ink-soft">Tap kau minggu ni</span>
+            <span className="mt-1 flex">
+              <Num text={nf.format(game.myWeek)} px={game.myWeek >= 100_000 ? 2 : 3} />
+            </span>
+            <span className="sr-only" aria-live="polite">
+              {nf.format(game.myConfirmed)} tap untuk {me.name}
+            </span>
+          </div>
+        </button>
         <button onClick={share} aria-label="Share kad" className="pixel-btn flex size-11 items-center justify-center [--btn:#ffd23f] [--btn-d:#c98f17]">
           <ShareIcon size={18} />
         </button>
@@ -255,6 +283,9 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
           {sharing}
         </p>
       )}
+      <Fireworks burst={ach.burst} />
+      <AchievementToast toast={ach.toast} onDone={ach.dismissToast} />
+      {rec && <RecordSheet stats={rec} state={state} gear={ach.gear} onToggleGear={ach.toggleGear} onClose={() => setRec(null)} />}
       {sheet && <FullBoardSheet rows={rows} mine={state} prevRanks={prevRanks} onClose={() => setSheet(false)} />}
     </main>
   );

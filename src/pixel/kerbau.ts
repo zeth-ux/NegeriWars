@@ -61,7 +61,40 @@ const HAPPY: Patch = [
   [16, 9, "GGGG"],
 ];
 
+// Gear, unlocked by badges. Patches on the left half like the frames, so they mirror too.
+const HAT: Patch = [
+  [0, 14, "oo"],
+  [1, 12, "ooSS"],
+  [2, 10, "ooSSsS"],
+  [3, 8, "ooSsSSsS"],
+  [4, 6, "ooRRRRRRRR"],
+  [5, 3, "oooSSSSSSSSSS"],
+  [6, 2, "oSSsSSsSSsSSSS"],
+  [7, 3, "ooooooooooooo"],
+];
+const SHADES: Patch = [
+  [11, 8, "oooooooo"],
+  [12, 8, "oEEEEEoo"],
+  [13, 8, "oEQEEEoG"],
+  [14, 8, "oEEQEEoG"],
+  [15, 8, "GoooooGG"],
+];
+const GARLAND: Patch = [
+  [23, 2, "oFFyFFwwFFyFFw"],
+  [24, 1, "oFFfyFFfwwFFfyF"],
+  [25, 2, "offggffgffggff"],
+];
+const GEAR_PATCH = { hat: HAT, shades: SHADES, garland: GARLAND } as const;
+export type KerbauGear = keyof typeof GEAR_PATCH;
+
 export const KERBAU_PALETTE: Record<string, string> = {
+  S: "#e8c170",
+  s: "#b8893c",
+  R: "#c2362f",
+  Q: "#8fa3ff",
+  F: "#ff8fb1",
+  f: "#e0577f",
+  w: "#fff6e0",
   o: "#2b2233",
   G: "#7f8ba6",
   L: "#a6b2c9",
@@ -89,16 +122,18 @@ function build(patch: Patch): string[] {
 }
 
 export type KerbauFrame = "idle" | "blink" | "moo" | "happy";
-const FRAMES: Record<KerbauFrame, string[]> = {
-  idle: build([]),
-  blink: build(BLINK),
-  moo: build(MOO),
-  happy: build(HAPPY),
-};
+const FRAME_PATCH: Record<KerbauFrame, Patch> = { idle: [], blink: BLINK, moo: MOO, happy: HAPPY };
+const built = new Map<string, string[]>();
 
-/** A kerbau frame with the bandana in the given colours. */
-export function kerbau(frame: KerbauFrame, bandana = "#e8173f", bandanaShade = "#a10f2b"): Grid {
-  return fromRows(FRAMES[frame], { ...KERBAU_PALETTE, B: bandana, b: bandanaShade });
+/** A kerbau frame with the bandana in the given colours, wearing any unlocked gear. */
+export function kerbau(frame: KerbauFrame, bandana = "#e8173f", bandanaShade = "#a10f2b", gear: readonly KerbauGear[] = []): Grid {
+  const key = frame + ":" + [...gear].sort().join(",");
+  let rows = built.get(key);
+  if (!rows) {
+    rows = build([...FRAME_PATCH[frame], ...gear.flatMap((g) => GEAR_PATCH[g])]);
+    built.set(key, rows);
+  }
+  return fromRows(rows, { ...KERBAU_PALETTE, B: bandana, b: bandanaShade });
 }
 
 export const KERBAU_SIZE = { w: 32, h: LEFT.length };
