@@ -64,6 +64,8 @@ negeri-wars/
 - **Achievements** (`src/lib/achievements.ts`, `useAchievements`): 13 badges, kerbau gear (hat/shades/garland) unlocked by badges, state checkpoints (fireworks when your state passes 1k, 5k, 10k... this week). All localStorage (`nw.stats`, `nw.gear`, `nw.cp`), saved every 3 s not per tap, no extra requests. Record sheet opens from the bottom panel.
 - **Numbers** use the game's own pixel digits (`Num` / `NumText`, glyphs in `src/pixel/digits.ts`), not the UI font.
 - **Link preview:** `public/og.png` (1200x630) + `src/app/icon.png`/`apple-icon.png`, drawn from the game's pixel art by `scripts/og/make.mjs` (run: `node --import ./scripts/og/reg.mjs --experimental-strip-types scripts/og/make.mjs`). Tags in `src/app/layout.tsx` metadata.
+- **Invite links:** `/n/KDH` per state (`src/app/n/[code]`, `src/lib/rally.ts`): own preview `public/og/{CODE}.png` (flag pixelated from `public/flags` by `scripts/og/make.mjs` via sharp), landing says "Geng X panggil kau!", new players get X pre-selected in the Picker (never auto-switches an existing player). "Panggil geng" sheet in the arena: WhatsApp, copy, share menu, image card.
+- **Dewan Juara** `/juara`: every past weekly winner from `nw:hist` via `/api/hist` (CDN 10 min, ~1 Redis command per 10 min).
 - First screen is the Landing page (once per browser session), then Picker/Arena.
 - `/api/tap` responses include the board, so tapping clients don't also poll.
 - `/api/board` is CDN-cached (`s-maxage=2, stale-while-revalidate=5`).

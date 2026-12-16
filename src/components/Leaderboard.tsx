@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { STATES, type StateCode } from "@/config/states";
 import type { Row } from "@/lib/board";
 import Flag from "./Flag";
@@ -60,6 +61,9 @@ export function FullBoardSheet({ rows, mine, prevRanks, onClose }: Props & { onC
             <BoardRow key={r.code} row={r} max={max} mine={r.code === mine} prevRank={prevRanks?.[r.code]} />
           ))}
         </ol>
+        <Link href="/juara" className="pixel-btn mx-2 mt-3 flex items-center justify-center gap-2 py-2.5 text-[15px] font-bold [--btn:#ffd23f] [--btn-d:#c98f17]">
+          <CrownIcon size={16} color="#2b2233" /> Dewan Juara: semua juara lepas
+        </Link>
       </div>
     </div>
   );

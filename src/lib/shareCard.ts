@@ -1,4 +1,5 @@
 // Share card: a 1080x1350 PNG drawn on a canvas in the browser (no server, no services).
+import { rallyPath } from "./rally";
 import { STATES, type StateCode } from "@/config/states";
 import { drawScaled } from "@/pixel/canvas";
 import { mix, rgb } from "@/pixel/grid";
@@ -113,7 +114,7 @@ export async function shareCard(input: CardInput): Promise<"shared" | "downloade
   const blob = await makeShareCard(input);
   const file = new File([blob], `negeri-wars-${input.state.toLowerCase()}.png`, { type: "image/png" });
   const st = STATES[input.state];
-  const data = { files: [file], text: `Aku dah tekan ${nf.format(input.myWeek)} kali untuk ${st.name}! Jom tarik tali 👉 ${location.origin}` };
+  const data = { files: [file], text: `Aku dah tekan ${nf.format(input.myWeek)} kali untuk ${st.name}! Jom tarik tali 👉 ${location.origin}${rallyPath(input.state)}` };
   if (navigator.canShare?.(data)) {
     try {
       await navigator.share(data);

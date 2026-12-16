@@ -13,14 +13,14 @@ import { KerbauPortrait } from "./Picker";
 import Countdown from "./Countdown";
 import Num from "./Num";
 
-type Props = { mine: StateCode | null; onStart: () => void };
+type Props = { mine: StateCode | null; rally?: StateCode; onStart: () => void };
 
 const noop = () => {};
 
 type Live = { total: number; leader: StateCode | null; crown: StateCode | null };
 
 /** First screen: a few words, a live taste of the war, one big MULA button. */
-export default function Landing({ mine, onStart }: Props) {
+export default function Landing({ mine, rally, onStart }: Props) {
   const [live, setLive] = useState<Live | null>(null);
   const [music, setMusic] = useState(() => loadMusicOn() && loadSoundOn());
 
@@ -53,7 +53,7 @@ export default function Landing({ mine, onStart }: Props) {
     };
   }, []);
 
-  const colour = mine ? STATES[mine].colour : "#e8173f";
+  const colour = mine ? STATES[mine].colour : rally ? STATES[rally].colour : "#e8173f";
   const nf = new Intl.NumberFormat("en-MY");
 
   return (
@@ -78,7 +78,14 @@ export default function Landing({ mine, onStart }: Props) {
         <br />
         WARS
       </h1>
-      <p className="pixel-chip text-[15px] font-bold">Tarik tali untuk negeri kau 🪢</p>
+      {rally ? (
+        <p className="pixel-chip flex items-center gap-2 text-[15px] font-bold">
+          <Flag code={rally} width={28} className="pixel-ring" />
+          {mine && mine !== rally ? `Geng ${STATES[rally].short} ajak kau!` : `Geng ${STATES[rally].short} panggil kau!`}
+        </p>
+      ) : (
+        <p className="pixel-chip text-[15px] font-bold">Tarik tali untuk negeri kau</p>
+      )}
 
       <div className="mt-1">
         <KerbauPortrait colour={colour} scale={4} />
@@ -110,10 +117,10 @@ export default function Landing({ mine, onStart }: Props) {
           </span>
         )}
         {live?.crown && (
-          <span className="pixel-chip flex items-center gap-1.5">
+          <Link href="/juara" className="pixel-chip flex items-center gap-1.5 underline decoration-dotted underline-offset-2">
             <CrownIcon size={14} color="#c98f17" />
             Juara lepas: {STATES[live.crown].short}
-          </span>
+          </Link>
         )}
         <Countdown onReset={noop} />
       </div>

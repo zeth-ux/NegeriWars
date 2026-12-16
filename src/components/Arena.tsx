@@ -6,6 +6,7 @@ import { STATES, type StateCode } from "@/config/states";
 import { gapAbove, rankBoard, type Board } from "@/lib/board";
 import { loadSoundOn, saveSoundOn } from "@/lib/feedback";
 import { shareCard } from "@/lib/shareCard";
+import RallySheet from "./RallySheet";
 import { useGame, type Banner } from "@/hooks/useGame";
 import Countdown from "./Countdown";
 import Flag from "./Flag";
@@ -135,7 +136,9 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
     await game.flushNow();
     onSwitch();
   };
+  const [rally, setRally] = useState(false);
   const share = async () => {
+    setRally(false);
     setSharing("Tengah lukis kad…");
     try {
       const res = await shareCard({ state, myWeek: game.myWeek, rank: myRow.total > 0 ? myRow.rank : 0 });
@@ -267,7 +270,7 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
             </span>
           </div>
         </button>
-        <button onClick={share} aria-label="Share kad" className="pixel-btn flex size-11 items-center justify-center [--btn:#ffd23f] [--btn-d:#c98f17]">
+        <button onClick={() => setRally(true)} aria-label="Panggil geng" className="pixel-btn flex size-11 items-center justify-center [--btn:#ffd23f] [--btn-d:#c98f17]">
           <ShareIcon size={18} />
         </button>
         <button onClick={() => setSheet(true)} aria-label="Papan markah" className="pixel-btn flex size-11 items-center justify-center [--btn:#8fd3ff] [--btn-d:#4f9fcf]">
@@ -287,6 +290,7 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
       <AchievementToast toast={ach.toast} onDone={ach.dismissToast} />
       {rec && <RecordSheet stats={rec} state={state} gear={ach.gear} onToggleGear={ach.toggleGear} onClose={() => setRec(null)} />}
       {sheet && <FullBoardSheet rows={rows} mine={state} prevRanks={prevRanks} onClose={() => setSheet(false)} />}
+      {rally && <RallySheet state={state} rows={rows} onCard={share} onShared={ach.onShare} onClose={() => setRally(false)} />}
     </main>
   );
 }

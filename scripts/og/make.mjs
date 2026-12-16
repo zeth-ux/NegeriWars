@@ -1,6 +1,8 @@
 // Builds the link preview (public/og.png, 1200x630) and the app icons from the game's own
 // pixel art. Run: node --import ./scripts/og/reg.mjs --experimental-strip-types scripts/og/make.mjs
-import { grid, rect, rgb } from "@/pixel/grid";
+import { grid, mix, rect, rgb } from "@/pixel/grid";
+import { STATE_CODES, STATES } from "@/config/states";
+import { mkdirSync } from "node:fs";
 import { makeScene } from "@/pixel/scene";
 import { kerbau } from "@/pixel/kerbau";
 import { GLYPHS } from "@/pixel/digits";
@@ -92,6 +94,48 @@ function sprite(g, sp, x, y, s) {
   text(g, cta, 15, 107, 1, INK, { shadow: false, outline: false });
   writePng("public/og.png", g, 5, [0, 0, 0]);
   console.log("public/og.png", W * 5, "x", H * 5);
+}
+
+// --- one preview per state for the invite links (/n/KDH) ---
+{
+  const sharp = (await import("sharp")).default; // ships with Next; rasterises the real flag SVGs
+  mkdirSync("public/og", { recursive: true });
+  const W = 240, H = 126;
+  for (const code of STATE_CODES) {
+    const st = STATES[code];
+    const wide = makeScene(W + 50, H, "day", 0.4).frame(1234);
+    const g = grid(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) g.data[y * W + x] = wide.data[y * (W + 50) + x];
+    // the state's flag on a pole behind the kerbau, drawn as 40x20 pixel art
+    const FW = 40, FH = 20, fx = 196, fy = 3;
+    const px = await sharp(`public/flags/${code}.svg`, { density: 72 }).resize(FW, FH, { fit: "fill" }).ensureAlpha().raw().toBuffer();
+    rect(g, fx - 3, fy, 2, 44, rgb("#5a3a22"));
+    rect(g, fx - 1, fy - 1, FW + 2, FH + 2, INK);
+    for (let y = 0; y < FH; y++)
+      for (let x = 0; x < FW; x++) {
+        const i = (y * FW + x) * 4;
+        // packed ABGR, like the rest of the pixel engine
+        g.data[(fy + y) * W + fx + x] = ((255 << 24) | (px[i + 2] << 16) | (px[i + 1] << 8) | px[i]) >>> 0;
+      }
+    const band = rgb(st.colour);
+    const bandD = mix(band, rgb("#000000"), 0.32);
+    const hex = (c) => "#" + [c & 255, (c >>> 8) & 255, (c >>> 16) & 255].map((v) => v.toString(16).padStart(2, "0")).join("");
+    sprite(g, kerbau("happy", st.colour, hex(bandD), ["hat"]), 146, 26, 3);
+    // GENG <STATE>: the biggest size that fits left of the kerbau
+    text(g, "GENG", 10, 9, 3, LIME, { bold: true });
+    const name = st.short.toUpperCase();
+    const fits = [[3, true], [2, true], [2, false], [1, true]].find(([s, b]) => width(name, s, b) <= 132);
+    const [ns, nb] = fits;
+    text(g, name, 10, 36 + (3 - ns) * 4, ns, LIME, { bold: nb });
+    panel(g, 8, 66, 128, 30);
+    text(g, "PANGGIL KAU!", 15, 72, 1, rgb("#c2362f"), { shadow: false, outline: false });
+    text(g, "JOM TARIK TALI", 15, 82, 1, INK, { shadow: false, outline: false });
+    const cta = "TEKAN KERBAU · NEGERI WARS";
+    panel(g, 8, 102, width(cta, 1) + 14, 17, GOLD, GOLD_D);
+    text(g, cta, 15, 107, 1, INK, { shadow: false, outline: false });
+    writePng(`public/og/${code}.png`, g, 5, [0, 0, 0]);
+  }
+  console.log("public/og/*.png", STATE_CODES.length);
 }
 
 // --- icons: the kerbau's face on parchment ---

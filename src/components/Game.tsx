@@ -8,7 +8,8 @@ import Arena from "./Arena";
 import Landing from "./Landing";
 import Picker from "./Picker";
 
-export default function Game() {
+/** `rally`: the state of the invite link this visit came from (/n/KDH), if any. */
+export default function Game({ rally }: { rally?: StateCode }) {
   const [state, setState] = useState<StateCode | null>(() => loadState());
   const [picking, setPicking] = useState(false);
   // Landing shows once per browser session, so a refresh mid-game goes straight back in.
@@ -49,12 +50,13 @@ export default function Game() {
     setNotice(`Dah tukar minggu ni. Kau wakil ${serverState ? STATES[serverState].name : "negeri lama"} sampai Isnin.`);
   }, []);
 
-  if (!started) return <Landing mine={state} onStart={start} />;
+  if (!started) return <Landing mine={state} rally={rally} onStart={start} />;
 
   if (!state || picking) {
     return (
       <Picker
         current={state}
+        suggested={rally}
         locked={Boolean(state) && switchedThisWeek}
         onChoose={choose}
         onCancel={state ? () => setPicking(false) : undefined}

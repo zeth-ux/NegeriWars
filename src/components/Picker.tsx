@@ -12,6 +12,8 @@ import { ArrowIcon, ClockIcon, InfoIcon } from "./Icons";
 
 type Props = {
   current: StateCode | null;
+  /** Pre-selected from an invite link. */
+  suggested?: StateCode;
   /** Already switched this week: can look, can't change. */
   locked: boolean;
   onChoose: (code: StateCode) => void;
@@ -32,8 +34,9 @@ export function KerbauPortrait({ colour, scale, gear = [] }: { colour: string; s
   return <canvas ref={ref} className="pixelated anim-bob" style={{ width: KERBAU_SIZE.w * scale, height: KERBAU_SIZE.h * scale }} />;
 }
 
-export default function Picker({ current, locked, onChoose, onCancel }: Props) {
-  const [selected, setSelected] = useState<StateCode | null>(null);
+export default function Picker({ current, suggested, locked, onChoose, onCancel }: Props) {
+  // From an invite link: that state is ready to confirm (still the player's call).
+  const [selected, setSelected] = useState<StateCode | null>(() => (suggested && suggested !== current && !locked ? suggested : null));
   const [bump, setBump] = useState(0);
 
   useEffect(() => {
