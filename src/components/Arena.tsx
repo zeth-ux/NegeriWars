@@ -22,7 +22,7 @@ import { refreshMusic, setMusicLevel } from "@/lib/music";
 import MapView from "./MapView";
 import type { TerritoryMode } from "@/lib/territory";
 import Num from "./Num";
-import { useAchievements } from "@/hooks/useAchievements";
+import { useAchievements, type MissionView } from "@/hooks/useAchievements";
 import type { Stats } from "@/lib/achievements";
 import Fireworks from "./Fireworks";
 import AchievementToast from "./AchievementToast";
@@ -150,6 +150,12 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
   }, [moment, sound]);
   const disabled = game.banner === "capped" || game.banner === "paused";
   const ach = useAchievements({ state, board: game.serverBoard, week: game.week, rank: myRow.total > 0 ? myRow.rank : 0, sound });
+  const { onHit: achHit, onPotong } = ach;
+  const onMapHit = useCallback((combo: number) => achHit(combo, true), [achHit]);
+  useEffect(() => {
+    if (moment?.kind === "gain") onPotong();
+  }, [moment, onPotong]);
+  const [misView, setMisView] = useState<MissionView | null>(null);
   const [rec, setRec] = useState<Stats | null>(null);
 
   const toggleSound = () => {
@@ -279,19 +285,28 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
             {mapMode === "total" ? "Ikut: Jumlah" : "Ikut: Per kepala"}
           </button>
           <div className="absolute right-1 bottom-1 z-[6]">
-            <Kerbau me={me} disabled={disabled} sound={sound} onTap={game.tap} onHit={ach.onHit} gear={ach.gear} scale={stage && stage.w >= 380 ? 5 : 4} />
+            <Kerbau me={me} disabled={disabled} sound={sound} onTap={game.tap} onHit={onMapHit} gear={ach.gear} scale={stage && stage.w >= 380 ? 5 : 4} />
           </div>
         </div>
       )}
 
       <section className="pixel-panel mt-auto flex items-center gap-2 px-4 py-3">
         <button
-          onClick={() => setRec(ach.snapshot())}
+          onClick={() => {
+            setMisView(ach.missionSnapshot());
+            setRec(ach.snapshot());
+          }}
           aria-label="Rekod dan lencana kau"
           className="flex min-w-0 flex-1 items-center gap-2 text-left"
         >
           <span className="relative">
             <Flag code={state} width={34} className="pixel-ring" />
+            <span
+              className={`absolute -top-3 -left-2 flex items-center px-1 py-0.5 text-[10px] leading-none shadow-[0_0_0_2px_#2b2233] ${ach.missionsDone >= 3 ? "bg-[#6fbf4a]" : "bg-lime"}`}
+              aria-label={`Misi hari ni: ${ach.missionsDone} daripada 3`}
+            >
+              <Num text={`${ach.missionsDone}/3`} px={1} />
+            </span>
             <span className="absolute -right-2 -bottom-3 flex items-center gap-0.5 bg-gold px-1 py-0.5 text-[10px] leading-none shadow-[0_0_0_2px_#2b2233]">
               <TrophyIcon size={9} />
               <Num text={String(ach.unlockedCount)} px={1} />
@@ -338,7 +353,7 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
         />
       )}
       <AchievementToast toast={ach.toast} onDone={ach.dismissToast} />
-      {rec && <RecordSheet stats={rec} state={state} gear={ach.gear} onToggleGear={ach.toggleGear} onClose={() => setRec(null)} />}
+      {rec && misView && <RecordSheet stats={rec} missions={misView} state={state} gear={ach.gear} onToggleGear={ach.toggleGear} onClose={() => setRec(null)} />}
       {sheet && <FullBoardSheet rows={rows} mine={state} prevRanks={prevRanks} onClose={() => setSheet(false)} />}
       {rally && <RallySheet state={state} rows={rows} onCard={share} onShared={ach.onShare} onClose={() => setRally(false)} />}
     </main>

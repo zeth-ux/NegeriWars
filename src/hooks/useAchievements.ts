@@ -16,6 +16,7 @@ import {
   type Stats,
 } from "@/lib/achievements";
 import { fanfare } from "@/lib/feedback";
+import { checkMissions, missionsFor, parseMissions, rollDay, type MissionDef, type MissionState } from "@/lib/missions";
 import { msUntilWeekReset, mytDay } from "@/lib/mytDay";
 import { conquer, landShare, mapData, shares } from "@/lib/territory";
 import { STATE_CODES } from "@/config/states";
@@ -23,8 +24,16 @@ import { STATE_CODES } from "@/config/states";
 const STATS_KEY = "nw.stats";
 const GEAR_KEY = "nw.gear";
 const CP_KEY = "nw.cp";
+const MIS_KEY = "nw.mis";
 
-export type Toast = { id: number; kind: "badge"; badge: Badge } | { id: number; kind: "milestone"; state: StateCode; value: number };
+export type Toast =
+  | { id: number; kind: "badge"; badge: Badge }
+  | { id: number; kind: "milestone"; state: StateCode; value: number }
+  | { id: number; kind: "mission"; mission: MissionDef }
+  | { id: number; kind: "missions"; streak: number };
+
+/** Today's missions, for the record sheet. */
+export type MissionView = { items: { id: string; text: string; have: number; goal: number; done: boolean }[]; streak: number; doneToday: boolean };
 export type Burst = { id: number; colours: string[]; big: boolean };
 
 function load<T>(key: string, parse: (raw: string | null) => T): T {
@@ -74,6 +83,22 @@ export function useAchievements({ state, board, week, rank, sound }: Opts) {
       }
     }),
   );
+  // Daily missions: same ref + save pattern as stats. The day is re-checked every 30 s, not per tap.
+  const misRef = useRef<MissionState | null>(null);
+  const misDayAt = useRef(0);
+  const getMis = useCallback((): MissionState => {
+    const now = Date.now();
+    if (!misRef.current) {
+      misRef.current = load(MIS_KEY, (raw) => parseMissions(raw, mytDay()));
+      misDayAt.current = now;
+    } else if (now - misDayAt.current > 30_000) {
+      misRef.current = rollDay(misRef.current, mytDay());
+      misDayAt.current = now;
+    }
+    return misRef.current;
+  }, []);
+  const [missionsDone, setMissionsDone] = useState(() => load(MIS_KEY, (raw) => parseMissions(raw, mytDay())).done.length);
+
   const [unlockedCount, setUnlockedCount] = useState(() => Object.keys(load(STATS_KEY, parseStats).unlocked).length);
 
   const celebrate = useCallback(
@@ -91,6 +116,27 @@ export function useAchievements({ state, board, week, rank, sound }: Opts) {
     },
     [state, getStats],
   );
+
+  const checkMis = useCallback(() => {
+    const m = getMis();
+    const { finished, full } = checkMissions(m, ctx.current.rank === 1);
+    if (!finished.length) return;
+    dirty.current = true;
+    setMissionsDone(m.done.length);
+    setToasts((t) => [
+      ...t,
+      ...finished.map((mission) => ({ id: nextId.current++, kind: "mission" as const, mission })),
+      ...(full ? [{ id: nextId.current++, kind: "missions" as const, streak: m.streak }] : []),
+    ]);
+    if (full) {
+      const st = getStats();
+      st.misFull++;
+      st.misBest = Math.max(st.misBest, m.streak);
+      setBurst({ id: nextId.current++, colours: ["#e4f84a", "#ffd23f", "#ffffff", STATES[state].colour], big: true });
+      if (soundRef.current) fanfare(true);
+      celebrate(evaluate(st, ctx.current));
+    }
+  }, [getMis, getStats, celebrate, state]);
 
   // Board updates: refresh rank and map share, and check your state's checkpoints.
   useEffect(() => {
@@ -120,7 +166,11 @@ export function useAchievements({ state, board, week, rank, sound }: Opts) {
   }, [board, rank, state, week, getStats]);
 
   const onHit = useCallback(
-    (combo: number) => {
+    (combo: number, onMap = false) => {
+      const m = getMis().counts;
+      m.taps++;
+      if (combo > m.combo) m.combo = combo;
+      if (onMap) m.mapTaps++;
       const s = getStats();
       s.taps++;
       if (combo > s.bestCombo) s.bestCombo = combo;
@@ -130,15 +180,25 @@ export function useAchievements({ state, board, week, rank, sound }: Opts) {
       ctx.current.hour = mytHourNow();
       ctx.current.msToReset = msUntilWeekReset();
       celebrate(evaluate(s, ctx.current));
+      checkMis();
     },
-    [celebrate, getStats],
+    [celebrate, getStats, getMis, checkMis],
   );
 
   const onShare = useCallback(() => {
     getStats().shares++;
+    getMis().counts.shares++;
     dirty.current = true;
     celebrate(evaluate(getStats(), ctx.current));
-  }, [celebrate, getStats]);
+    checkMis();
+  }, [celebrate, getStats, getMis, checkMis]);
+
+  /** Your state just overtook another (the Potong! popup). */
+  const onPotong = useCallback(() => {
+    getMis().counts.potong++;
+    dirty.current = true;
+    checkMis();
+  }, [getMis, checkMis]);
 
   // Save every few seconds while tapping, and when leaving.
   useEffect(() => {
@@ -146,6 +206,7 @@ export function useAchievements({ state, board, week, rank, sound }: Opts) {
       if (!dirty.current) return;
       dirty.current = false;
       save(STATS_KEY, getStats());
+      if (misRef.current) save(MIS_KEY, misRef.current);
     };
     const id = setInterval(flush, 3000);
     const onHide = () => document.visibilityState === "hidden" && flush();
@@ -158,6 +219,16 @@ export function useAchievements({ state, board, week, rank, sound }: Opts) {
       window.removeEventListener("pagehide", flush);
     };
   }, [getStats]);
+
+  const missionSnapshot = (): MissionView => {
+    const m = getMis();
+    const top = ctx.current.rank === 1;
+    return {
+      items: missionsFor(m.day).map((d) => ({ id: d.id, text: d.text, have: Math.min(d.have(m.counts, top), d.goal), goal: d.goal, done: m.done.includes(d.id) })),
+      streak: m.streak,
+      doneToday: m.lastFull === m.day,
+    };
+  };
 
   const toggleGear = useCallback((g: Gear) => {
     setGear((cur) => {
@@ -172,6 +243,10 @@ export function useAchievements({ state, board, week, rank, sound }: Opts) {
   return {
     /** A copy of the stats, for showing (call from an event handler). */
     snapshot: () => structuredClone(getStats()),
+    /** Today's missions (call from an event handler). */
+    missionSnapshot,
+    missionsDone,
+    onPotong,
     unlockedCount,
     toast: toasts[0] ?? null,
     dismissToast,

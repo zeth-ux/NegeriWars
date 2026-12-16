@@ -3,14 +3,16 @@
 import { useState } from "react";
 import { STATES, type StateCode } from "@/config/states";
 import { BADGES, GEAR, type Gear, type Stats } from "@/lib/achievements";
+import type { MissionView } from "@/hooks/useAchievements";
 import { BadgeTile } from "./Badge";
-import Num from "./Num";
+import Num, { NumText } from "./Num";
 import { KerbauPortrait } from "./Picker";
 
 const nf = new Intl.NumberFormat("en-MY");
 
 type Props = {
   stats: Stats;
+  missions: MissionView;
   state: StateCode;
   gear: Gear[];
   onToggleGear: (g: Gear) => void;
@@ -18,7 +20,7 @@ type Props = {
 };
 
 /** "Rekod kau": lifetime numbers, every badge (locked ones show what to do), and kerbau gear. */
-export default function RecordSheet({ stats, state, gear, onToggleGear, onClose }: Props) {
+export default function RecordSheet({ stats, missions, state, gear, onToggleGear, onClose }: Props) {
   const [pick, setPick] = useState(BADGES.find((b) => !stats.unlocked[b.id])?.id ?? BADGES[0].id);
   const ctxLess = { rank: 0, mapShare: -1, hour: 12, msToReset: 1e9 };
   const picked = BADGES.find((b) => b.id === pick)!;
@@ -42,6 +44,49 @@ export default function RecordSheet({ stats, state, gear, onToggleGear, onClose 
             Tutup
           </button>
         </div>
+
+        <section aria-labelledby="mis-title" className="flex flex-col gap-1.5">
+          <h3 id="mis-title" className="flex items-baseline justify-between text-[17px] font-bold">
+            Misi hari ni
+            <span className="text-[13px] font-normal text-ink-soft">
+              {missions.streak > 0 ? (
+                <>
+                  Streak <Num text={String(missions.streak)} /> hari 🔥
+                </>
+              ) : (
+                "Siapkan semua untuk mula streak"
+              )}
+            </span>
+          </h3>
+          <ul className="flex flex-col gap-1.5">
+            {missions.items.map((m) => (
+              <li key={m.id} className={`paper flex items-center gap-2 px-2.5 py-1.5 shadow-[0_0_0_2px_#2b2233] ${m.done ? "opacity-80" : ""}`}>
+                <span
+                  aria-hidden
+                  className={`flex size-5 shrink-0 items-center justify-center text-[13px] font-bold shadow-[0_0_0_2px_#2b2233] ${m.done ? "bg-[#6fbf4a] text-white" : "bg-white"}`}
+                >
+                  {m.done ? "✓" : ""}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className={`text-[13px] leading-tight ${m.done ? "line-through" : ""}`}>
+                    <NumText text={m.text} />
+                  </span>
+                  {!m.done && m.goal > 1 && (
+                    <span className="relative h-2 bg-parch-d shadow-[0_0_0_2px_#2b2233]">
+                      <span className="absolute inset-y-0 left-0 bg-[#6fbf4a]" style={{ width: `${(m.have / m.goal) * 100}%` }} />
+                    </span>
+                  )}
+                </span>
+                {!m.done && m.goal > 1 && (
+                  <span className="shrink-0 text-[11px]">
+                    <Num text={`${nf.format(m.have)}/${nf.format(m.goal)}`} px={1} />
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="text-[11px] text-ink-soft">Misi baru tiap hari, 12 pagi MYT.</p>
+        </section>
 
         <dl className="grid grid-cols-3 gap-2 text-center">
           {[

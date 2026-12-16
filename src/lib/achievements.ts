@@ -8,6 +8,9 @@ export type Stats = {
   /** MYT days played, newest last, at most 60 kept. */
   days: string[];
   shares: number;
+  /** Days with all three daily missions done, and the best mission streak. */
+  misFull: number;
+  misBest: number;
   /** badge id -> unlock time (ms) */
   unlocked: Record<string, number>;
 };
@@ -24,7 +27,7 @@ export type Ctx = {
 };
 
 export type Tier = "bronze" | "silver" | "gold";
-export type BadgeIcon = "star" | "flame" | "bolt" | "kerbau" | "crown" | "map" | "calendar" | "share" | "moon" | "clock";
+export type BadgeIcon = "star" | "flame" | "bolt" | "kerbau" | "crown" | "map" | "calendar" | "share" | "moon" | "clock" | "check";
 
 export type Badge = {
   id: string;
@@ -53,6 +56,8 @@ export const BADGES: Badge[] = [
   { id: "top1", name: "Raja Gelanggang", desc: "Tap masa negeri kau nombor 1.", icon: "crown", tier: "gold", progress: (_, c) => flag(c.rank === 1) },
   { id: "map25", name: "Penakluk", desc: "Tap masa negeri kau pegang 25% peta. Hadiah: kalung bunga.", icon: "map", tier: "gold", progress: (_, c) => flag(c.mapShare >= 0.25) },
   { id: "night", name: "Burung Hantu", desc: "Tap antara 1 pagi dan 4 pagi.", icon: "moon", tier: "silver", progress: (_, c) => flag(c.hour >= 1 && c.hour < 4) },
+  { id: "m1", name: "Misi Siap", desc: "Siapkan ketiga-tiga misi harian.", icon: "check", tier: "bronze", progress: (s) => [s.misFull, 1] },
+  { id: "m7", name: "Rajin Kampung", desc: "Siapkan semua misi 7 hari berturut-turut.", icon: "check", tier: "gold", progress: (s) => [s.misBest, 7], bar: true },
   { id: "last", name: "Saat Akhir", desc: "Tap dalam sejam terakhir sebelum reset.", icon: "clock", tier: "silver", progress: (_, c) => flag(c.msToReset > 0 && c.msToReset < 3_600_000) },
 ];
 
@@ -67,7 +72,7 @@ export const GEAR: { id: Gear; name: string; badge: string }[] = [
 ];
 
 export function emptyStats(): Stats {
-  return { taps: 0, bestCombo: 0, days: [], shares: 0, unlocked: {} };
+  return { taps: 0, bestCombo: 0, days: [], shares: 0, misFull: 0, misBest: 0, unlocked: {} };
 }
 
 /** Read stats from storage, tolerating junk. */
@@ -80,6 +85,8 @@ export function parseStats(raw: string | null): Stats {
     s.taps = num(v.taps);
     s.bestCombo = num(v.bestCombo);
     s.shares = num(v.shares);
+    s.misFull = num(v.misFull);
+    s.misBest = num(v.misBest);
     if (Array.isArray(v.days)) s.days = v.days.filter((d: unknown) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-60);
     if (v.unlocked && typeof v.unlocked === "object")
       for (const [k, t] of Object.entries(v.unlocked)) if (BADGE_BY_ID[k] && typeof t === "number") s.unlocked[k] = t;

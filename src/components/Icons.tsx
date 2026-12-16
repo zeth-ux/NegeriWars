@@ -57,4 +57,5 @@ export const BADGE_ICONS = {
   share: make(["...o....", "..ooo...", ".o.o.o..", "...o....", "o..o..o.", "o.....o.", "ooooooo.", "........"]),
   moon: make(["..oooo..", ".ooo....", "ooo.....", "ooo.....", "ooo.....", ".ooo...o", "..ooooo.", "........"]),
   clock: make(["..oooo..", ".o.o..o.", "o..o...o", "o..ooo.o", "o......o", ".o....o.", "..oooo..", "........"]),
+  check: make(["oooooooo", "o......o", "o.....oo", "o....o.o", "oo..o..o", "o.oo...o", "o..o...o", "oooooooo"]),
 } as const;

@@ -68,7 +68,7 @@ export default function Num({ text, px = 2, bold = false, shadow = false, classN
 
 /** Text with every number run swapped for pixel digits: "4 hari 06:37" -> 4 + hari + 06:37. */
 export function NumText({ text, px = 2, bold }: { text: string; px?: number; bold?: boolean }) {
-  const parts = text.split(/([+#]?\d[\d,.:%]*)/);
+  const parts = text.split(/([+#]?\d[\d,.:%/]*)/);
   return (
     <>
       {parts.map((p, i) =>
