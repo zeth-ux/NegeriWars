@@ -66,6 +66,7 @@ negeri-wars/
 - **Numbers** use the game's own pixel digits (`Num` / `NumText`, glyphs in `src/pixel/digits.ts`), not the UI font.
 - **Link preview:** `public/og.png` (1200x630) + `src/app/icon.png`/`apple-icon.png`, drawn from the game's pixel art by `scripts/og/make.mjs` (run: `node --import ./scripts/og/reg.mjs --experimental-strip-types scripts/og/make.mjs`). Tags in `src/app/layout.tsx` metadata.
 - **Invite links:** `/n/KDH` per state (`src/app/n/[code]`, `src/lib/rally.ts`): own preview `public/og/{CODE}.png` (flag pixelated from `public/flags` by `scripts/og/make.mjs` via sharp), landing says "Geng X panggil kau!", new players get X pre-selected in the Picker (never auto-switches an existing player). "Panggil geng" sheet in the arena: WhatsApp, copy, share menu, image card.
+- **Potong! moments** (`src/lib/potong.ts`, `PotongPopup`): when your state passes another on the weekly board, a popup + fireworks + fanfare and a one-tap brag card (`makePotongCard` in shareCard.ts); when you get passed, "ALAMAK!" with a Panggil geng button. Worked out on the client from board updates, at most one per 8 updates, no extra requests.
 - **Dewan Juara** `/juara`: every past weekly winner from `nw:hist` via `/api/hist` (CDN 10 min, ~1 Redis command per 10 min).
 - First screen is the Landing page (once per browser session), then Picker/Arena.
 - `/api/tap` responses include the board, so tapping clients don't also poll.

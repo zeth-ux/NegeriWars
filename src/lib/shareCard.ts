@@ -109,12 +109,10 @@ export async function makeShareCard({ state, myWeek, rank }: CardInput): Promise
   return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error("toBlob failed"))), "image/png"));
 }
 
-/** Share via the phone's share sheet when it takes files; otherwise download the PNG. */
-export async function shareCard(input: CardInput): Promise<"shared" | "downloaded" | "cancelled"> {
-  const blob = await makeShareCard(input);
-  const file = new File([blob], `negeri-wars-${input.state.toLowerCase()}.png`, { type: "image/png" });
-  const st = STATES[input.state];
-  const data = { files: [file], text: `Aku dah tekan ${nf.format(input.myWeek)} kali untuk ${st.name}! Jom tarik tali 👉 ${location.origin}${rallyPath(input.state)}` };
+/** Share an image via the phone's share sheet when it takes files; otherwise download it. */
+async function shareImage(blob: Blob, name: string, text: string): Promise<"shared" | "downloaded" | "cancelled"> {
+  const file = new File([blob], name, { type: "image/png" });
+  const data = { files: [file], text };
   if (navigator.canShare?.(data)) {
     try {
       await navigator.share(data);
@@ -126,8 +124,82 @@ export async function shareCard(input: CardInput): Promise<"shared" | "downloade
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = file.name;
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   return "downloaded";
+}
+
+/** The "my taps" card. */
+export async function shareCard(input: CardInput) {
+  const st = STATES[input.state];
+  return shareImage(
+    await makeShareCard(input),
+    `negeri-wars-${input.state.toLowerCase()}.png`,
+    `Aku dah tekan ${nf.format(input.myWeek)} kali untuk ${st.name}! Jom tarik tali 👉 ${location.origin}${rallyPath(input.state)}`,
+  );
+}
+
+type PotongInput = { state: StateCode; other: StateCode; rank: number };
+
+/** Shrinks the font until the line fits maxW. */
+function fitText(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, maxW: number, color: string, font: string, shadow?: string) {
+  let n = size;
+  ctx.font = `700 ${n}px ${font}`;
+  while (n > 20 && ctx.measureText(s).width > maxW) ctx.font = `700 ${--n}px ${font}`;
+  text(ctx, s, x, y, n, color, font, shadow);
+}
+
+/** "POTONG!" card: your state's flag ahead of the one it just passed. */
+export async function makePotongCard({ state, other, rank }: PotongInput): Promise<Blob> {
+  await document.fonts.ready;
+  const font = getComputedStyle(document.documentElement).getPropertyValue("--font-pixel").trim() || "monospace";
+  const st = STATES[state];
+  const ot = STATES[other];
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d")!;
+  ctx.imageSmoothingEnabled = false;
+
+  drawScaled(ctx, makeScene(180, 225, phaseAt(mytHour()), 0.36).frame(2500), 0, 0, 6);
+  text(ctx, "NEGERI WARS", W / 2, 120, 92, "#e4f84a", font);
+  panel(ctx, 90, 170, 900, 760, 8);
+  text(ctx, "POTONG!", W / 2, 300, 132, "#e8173f", font);
+
+  const [mine, theirs] = await Promise.all([loadImage(`/flags/${state}.svg`), loadImage(`/flags/${other}.svg`)].map((p) => p.catch(() => null)));
+  // winner's flag big on the left, the passed one smaller and dimmed on the right
+  ctx.fillStyle = "#2b2233";
+  ctx.fillRect(152, 352, 336, 176);
+  if (mine) ctx.drawImage(mine, 160, 360, 320, 160);
+  ctx.fillRect(642, 392, 256, 136);
+  if (theirs) ctx.drawImage(theirs, 650, 400, 240, 120);
+  ctx.fillStyle = "rgba(43,34,51,0.45)";
+  ctx.fillRect(650, 400, 240, 120);
+  text(ctx, ">>", 565, 482, 80, "#ffd23f", font);
+  fitText(ctx, st.short.toUpperCase(), 320, 590, 52, 340, "#2b2233", font, "#e9cf9a");
+  fitText(ctx, ot.short, 770, 580, 40, 260, "#7a5a3e", font, "#e9cf9a");
+
+  fitText(ctx, `${st.short} potong ${ot.short}!`, W / 2, 688, 60, 800, "#2b2233", font, "#e9cf9a");
+  const rankLine = rank === 1 ? `${st.short} #1 minggu ni!` : `Naik ke #${rank} minggu ni`;
+  ctx.fillStyle = "#2b2233";
+  ctx.fillRect(W / 2 - 300, 730, 600, 104);
+  ctx.fillStyle = "#e4f84a";
+  ctx.fillRect(W / 2 - 292, 738, 584, 88);
+  fitText(ctx, rankLine, W / 2, 800, 50, 560, "#2b2233", font, "#e4f84a");
+  text(ctx, "Jom tarik sama!", W / 2, 894, 44, "#5b3a1e", font, "#e9cf9a");
+
+  drawScaled(ctx, kerbau("happy", st.colour, hexShade(st.colour), ["shades"]), W / 2 - 160, 945, 10);
+  const host = typeof location !== "undefined" ? location.host : "negeri-wars.vercel.app";
+  panel(ctx, 140, 1262, 800, 72, 5);
+  fitText(ctx, `${host}${rallyPath(state)}`, W / 2, 1312, 36, 740, "#2b2233", font, "#e9cf9a");
+  return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error("toBlob failed"))), "image/png"));
+}
+
+export async function sharePotong(input: PotongInput, line: string) {
+  return shareImage(
+    await makePotongCard(input),
+    `negeri-wars-potong-${input.state.toLowerCase()}.png`,
+    `${line} Jom tarik tali 👉 ${location.origin}${rallyPath(input.state)}`,
+  );
 }

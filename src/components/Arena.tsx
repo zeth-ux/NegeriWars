@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { STATES, type StateCode } from "@/config/states";
 import { gapAbove, rankBoard, type Board } from "@/lib/board";
-import { loadSoundOn, saveSoundOn } from "@/lib/feedback";
-import { shareCard } from "@/lib/shareCard";
+import { fanfare, loadSoundOn, saveSoundOn } from "@/lib/feedback";
+import { shareCard, sharePotong } from "@/lib/shareCard";
+import { potong, potongLine } from "@/lib/potong";
+import PotongPopup, { type Moment } from "./PotongPopup";
 import RallySheet from "./RallySheet";
 import { useGame, type Banner } from "@/hooks/useGame";
 import Countdown from "./Countdown";
@@ -43,16 +45,6 @@ type Props = {
 };
 
 /** Who passed us between the last two server boards, if anyone. */
-function overtaker(prev: Board | null, now: Board, me: StateCode): StateCode | null {
-  if (!prev) return null;
-  let best: StateCode | null = null;
-  for (const code of Object.keys(now) as StateCode[]) {
-    if (code === me) continue;
-    if (prev[code] <= prev[me] && now[code] > now[me] && (!best || now[code] > now[best])) best = code;
-  }
-  return best;
-}
-
 type View = "tali" | "peta";
 
 function loadPref<T extends string>(key: string, ok: readonly T[], fallback: T): T {
@@ -117,7 +109,34 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
   }, [game.prevBoard]);
   const myRow = rows.find((r) => r.code === state)!;
   const gap = gapAbove(rows, state);
-  const passedBy = overtaker(game.prevBoard, game.serverBoard, state);
+  // Potong! moments, worked out while rendering each new server board (no extra effect pass).
+  // At most one every 8 board updates (~25 s), so a seesaw battle doesn't spam.
+  const [pt, setPt] = useState<{ seen: Board; updates: number; lastAt: number; nextId: number; moment: Moment | null }>(() => ({
+    seen: game.serverBoard,
+    updates: 0,
+    lastAt: -99,
+    nextId: 1,
+    moment: null,
+  }));
+  if (pt.seen !== game.serverBoard) {
+    const ev = potong(game.prevBoard, game.serverBoard, state);
+    const updates = pt.updates + 1;
+    if (ev && updates - pt.lastAt >= 8) {
+      const rank = rankBoard(game.serverBoard).find((r) => r.code === state)?.rank ?? 0;
+      setPt({ seen: game.serverBoard, updates, lastAt: updates, nextId: pt.nextId + 1, moment: { ...ev, id: pt.nextId, rank } });
+    } else {
+      setPt({ ...pt, seen: game.serverBoard, updates });
+    }
+  }
+  const moment = pt.moment;
+  const dismissMoment = useCallback(() => setPt((p) => ({ ...p, moment: null })), []);
+  const potongBurst = useMemo(
+    () => (moment?.kind === "gain" ? { id: 10_000 + moment.id, colours: [STATES[state].colour, "#ffd23f", "#ffffff"], big: false } : null),
+    [moment, state],
+  );
+  useEffect(() => {
+    if (moment?.kind === "gain" && sound) fanfare(false);
+  }, [moment, sound]);
   const disabled = game.banner === "capped" || game.banner === "paused";
   const ach = useAchievements({ state, board: game.serverBoard, week: game.week, rank: myRow.total > 0 ? myRow.rank : 0, sound });
   const [rec, setRec] = useState<Stats | null>(null);
@@ -137,6 +156,21 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
     onSwitch();
   };
   const [rally, setRally] = useState(false);
+  const sharePotongCard = async () => {
+    if (!moment) return;
+    const { other, rank } = moment;
+    dismissMoment();
+    setSharing("Tengah lukis kad…");
+    try {
+      const line = potongLine(STATES[state].short, STATES[other].short, rank);
+      const res = await sharePotong({ state, other, rank }, line);
+      setSharing(res === "downloaded" ? "Kad dah download. Post kat story!" : null);
+      ach.onShare();
+    } catch {
+      setSharing("Alamak, tak jadi. Cuba lagi.");
+    }
+    setTimeout(() => setSharing(null), 2500);
+  };
   const share = async () => {
     setRally(false);
     setSharing("Tengah lukis kad…");
@@ -192,11 +226,6 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
         <p role="status" className="pixel-chip flex items-center gap-2 text-sm">
           {(game.banner === "offline" || game.banner === "not_configured") && <WifiOffIcon size={16} />}
           {BANNER_COPY[game.banner]}
-        </p>
-      )}
-      {passedBy && !game.banner && (
-        <p role="status" className="pixel-chip anim-jellyA self-center !bg-brand-red text-center text-sm font-bold !text-white">
-          Alamak, {STATES[passedBy].short} potong!
         </p>
       )}
 
@@ -287,6 +316,19 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
         </p>
       )}
       <Fireworks burst={ach.burst} />
+      <Fireworks burst={potongBurst} />
+      {moment && !ach.toast && (
+        <PotongPopup
+          moment={moment}
+          state={state}
+          onShare={sharePotongCard}
+          onRally={() => {
+            dismissMoment();
+            setRally(true);
+          }}
+          onDone={dismissMoment}
+        />
+      )}
       <AchievementToast toast={ach.toast} onDone={ach.dismissToast} />
       {rec && <RecordSheet stats={rec} state={state} gear={ach.gear} onToggleGear={ach.toggleGear} onClose={() => setRec(null)} />}
       {sheet && <FullBoardSheet rows={rows} mine={state} prevRanks={prevRanks} onClose={() => setSheet(false)} />}
