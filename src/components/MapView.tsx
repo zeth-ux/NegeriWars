@@ -10,7 +10,7 @@ import { hash01, mix, rgb } from "@/pixel/grid";
 import Flag from "./Flag";
 import { CrownIcon } from "./Icons";
 
-type Props = { board: Board; mine: StateCode; size: number; mode: TerritoryMode; crown?: Crown };
+type Props = { board: Board; mine: StateCode; width: number; height: number; mode: TerritoryMode; crown?: Crown };
 
 const SEA = rgb("#3f86d8");
 const SEA_D = rgb("#3577c4");
@@ -24,7 +24,7 @@ const dark = colours.map((c) => mix(c, INK, 0.45));
 const light = colours.map((c) => mix(c, WHITE, 0.28));
 
 /** Live territory map: each state's land grows or shrinks with its share of the week's taps. */
-export default function MapView({ board, mine, size, mode, crown = null }: Props) {
+export default function MapView({ board, mine, width: boxW, height: boxH, mode, crown = null }: Props) {
   const m = useMemo(() => mapData(), []);
   const canvas = useRef<HTMLCanvasElement>(null);
   const target = useMemo(() => conquer(m, shares(board, mode)), [m, board, mode]);
@@ -127,8 +127,13 @@ export default function MapView({ board, mine, size, mode, crown = null }: Props
     return () => cancelAnimationFrame(raf);
   }, [m, mine]);
 
-  const scale = size / m.h;
+  // Fit the map inside the box; the sea colour fills the rest so it reads as one big map.
+  const scale = Math.min(boxW / m.w, boxH / m.h);
   const width = Math.round(m.w * scale);
+  const height = Math.round(m.h * scale);
+  const ox = Math.round((boxW - width) / 2);
+  // Sit near the top so spare height ends up at the bottom, where the kerbau floats.
+  const oy = Math.min(Math.round((boxH - height) / 2), 6);
   const leader = share.reduce((b, v, s) => (v > share[b] ? s : b), 0);
   const mineShare = share[STATE_CODES.indexOf(mine)];
   const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -139,12 +144,12 @@ export default function MapView({ board, mine, size, mode, crown = null }: Props
     const y = Math.floor(((e.clientY - r.top) / r.height) * m.h);
     const i = y * m.w + x;
     if (x < 0 || y < 0 || x >= m.w || y >= m.h || target[i] < 0) return setTip(null);
-    setTip({ x: (x + 0.5) * scale, y: y * scale, owner: target[i], home: m.home[i] });
+    setTip({ x: ox + (x + 0.5) * scale, y: oy + y * scale, owner: target[i], home: m.home[i] });
   };
 
   return (
-    <figure className="relative mx-auto" style={{ width, height: size }} aria-label="Peta wilayah">
-      <canvas ref={canvas} onPointerDown={onTap} className="pixelated absolute inset-0 pixel-ring" style={{ width, height: size }} />
+    <figure className="relative overflow-hidden bg-[#3f86d8]" style={{ width: boxW, height: boxH }} aria-label="Peta rebut tanah">
+      <canvas ref={canvas} onPointerDown={onTap} className="pixelated absolute" style={{ left: ox, top: oy, width, height }} />
       {spots.map((p) => {
         const isMine = p.code === mine;
         const w = isMine ? 22 : p.n > 600 ? 18 : 15;
@@ -152,7 +157,7 @@ export default function MapView({ board, mine, size, mode, crown = null }: Props
           <div
             key={p.code}
             className="pointer-events-none absolute transition-[left,top] duration-700"
-            style={{ left: (p.x + 0.5) * scale - w / 2, top: (p.y + 0.5) * scale - w / 3, zIndex: isMine ? 2 : 1 }}
+            style={{ left: ox + (p.x + 0.5) * scale - w / 2, top: oy + (p.y + 0.5) * scale - w / 3, zIndex: isMine ? 2 : 1 }}
           >
             {crown?.state === p.code && (
               <span className="anim-bob absolute -top-4 left-1/2 -translate-x-1/2" aria-hidden="true">
@@ -167,7 +172,7 @@ export default function MapView({ board, mine, size, mode, crown = null }: Props
         <button
           onClick={() => setTip(null)}
           className="pixel-chip absolute z-[4] -translate-x-1/2 -translate-y-full whitespace-nowrap !px-2 text-[12px] leading-tight"
-          style={{ left: Math.min(Math.max(tip.x, 70), width - 70), top: Math.max(tip.y - 4, 28) }}
+          style={{ left: Math.min(Math.max(tip.x, 70), boxW - 70), top: Math.max(tip.y - 4, 28) }}
         >
           <b>{STATES[STATE_CODES[tip.owner]].short}</b>
           {tip.owner !== tip.home && <> rampas tanah {STATES[STATE_CODES[tip.home]].short}</>}
@@ -176,11 +181,11 @@ export default function MapView({ board, mine, size, mode, crown = null }: Props
       <figcaption className="sr-only">
         {STATES[STATE_CODES[leader]].name} kuasai {pct(share[leader])} peta. {STATES[mine].name} {pct(mineShare)}.
       </figcaption>
-      <p className="pixel-chip absolute -bottom-2 left-1/2 z-[3] -translate-x-1/2 whitespace-nowrap" aria-hidden="true">
-        <b>{STATES[STATE_CODES[leader]].short}</b> kuasai {pct(share[leader])} peta
+      <p className="pixel-chip absolute top-12 left-2 z-[3] !px-2 text-[13px] leading-tight" aria-hidden="true">
+        <b>{STATES[STATE_CODES[leader]].short}</b> kuasai {pct(share[leader])}
         {STATE_CODES[leader] !== mine && (
           <>
-            {" · "}
+            <br />
             {STATES[mine].short} {pct(mineShare)}
           </>
         )}

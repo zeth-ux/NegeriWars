@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useEffect } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { STATES, type StateCode } from "@/config/states";
 import { gapAbove, rankBoard, type Board } from "@/lib/board";
 import { loadSoundOn, saveSoundOn } from "@/lib/feedback";
@@ -64,7 +64,8 @@ function savePref(key: string, v: string) {
 }
 
 function ringSize() {
-  return Math.round(Math.min(window.innerWidth - 36, 340, Math.max(250, window.innerHeight * 0.42)));
+  // Leave room for the view tabs above the ring.
+  return Math.round(Math.min(window.innerWidth - 36, 340, Math.max(240, window.innerHeight * 0.42 - 36)));
 }
 
 export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwitchDenied }: Props) {
@@ -73,8 +74,22 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
   const [sheet, setSheet] = useState(false);
   const [sound, setSound] = useState(loadSoundOn);
   const [size] = useState(ringSize);
+  // Map stage fills whatever height is left between the top chips and the bottom panel.
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [stage, setStage] = useState<{ w: number; h: number } | null>(null);
   const [view, setView] = useState<View>(() => loadPref<View>("nw.view", ["tali", "peta"], "tali"));
   const [mapMode, setMapMode] = useState<TerritoryMode>(() => loadPref<TerritoryMode>("nw.mapMode", ["total", "capita"], "total"));
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const r = entry.contentRect;
+      setStage({ w: Math.floor(r.width), h: Math.floor(r.height) });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [view]);
+
   const pickView = (v: View) => {
     setView(v);
     savePref("nw.view", v);
@@ -176,38 +191,44 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
         <span>{status}</span>
       </p>
 
-      <div className="relative mx-auto pt-3" style={{ width: size }}>
-        {view === "tali" ? (
-          <TugRing board={game.board} mine={state} size={size} crown={game.crown} />
-        ) : (
-          <MapView board={game.board} mine={state} size={size} mode={mapMode} crown={game.crown} />
-        )}
-        <div className="absolute top-2 -right-1 z-[5] flex flex-col gap-1.5" role="group" aria-label="Pilih paparan">
-          {(["tali", "peta"] as const).map((v) => (
-            <button
-              key={v}
-              onClick={() => pickView(v)}
-              aria-pressed={view === v}
-              className={`pixel-btn px-2 py-1 text-[13px] font-bold ${view === v ? "[--btn:#ffd23f] [--btn-d:#c98f17]" : "[--btn:#f7e6c0] [--btn-d:#d9b97a]"}`}
-            >
-              {v === "tali" ? "Tali" : "Peta"}
-            </button>
-          ))}
-        </div>
-        {view === "peta" && (
+      <div className="mx-auto flex gap-1.5" role="tablist" aria-label="Pilih paparan">
+        {(["tali", "peta"] as const).map((v) => (
+          <button
+            key={v}
+            role="tab"
+            aria-selected={view === v}
+            onClick={() => pickView(v)}
+            className={`pixel-btn px-3 py-1 text-[14px] font-bold ${view === v ? "[--btn:#ffd23f] [--btn-d:#c98f17]" : "[--btn:#f7e6c0] [--btn-d:#d9b97a]"}`}
+          >
+            {v === "tali" ? "🪢 Tarik Tali" : "🗺️ Rebut Tanah"}
+          </button>
+        ))}
+      </div>
+
+      {view === "tali" ? (
+        <>
+          <div className="mx-auto pt-2" style={{ width: size }}>
+            <TugRing board={game.board} mine={state} size={size} crown={game.crown} />
+          </div>
+          <div className="mt-1 flex justify-center">
+            <Kerbau me={me} disabled={disabled} sound={sound} onTap={game.tap} />
+          </div>
+        </>
+      ) : (
+        <div ref={stageRef} className="pixel-ring relative -mx-3 min-h-[300px] flex-1 overflow-hidden">
+          {stage && <MapView board={game.board} mine={state} width={stage.w} height={stage.h} mode={mapMode} crown={game.crown} />}
           <button
             onClick={flipMapMode}
             aria-label={mapMode === "total" ? "Kira ikut jumlah tap. Tekan untuk ikut per kepala" : "Kira ikut tap per kepala. Tekan untuk ikut jumlah"}
-            className="pixel-btn absolute top-2 -left-1 z-[5] px-2 py-1 text-[12px] leading-tight font-bold [--btn:#8fd3ff] [--btn-d:#4f9fcf]"
+            className="pixel-btn absolute top-2 left-2 z-[5] px-2 py-1 text-[12px] leading-tight font-bold [--btn:#8fd3ff] [--btn-d:#4f9fcf]"
           >
             {mapMode === "total" ? "Ikut: Jumlah" : "Ikut: Per kepala"}
           </button>
-        )}
-      </div>
-
-      <div className="mt-1 flex justify-center">
-        <Kerbau me={me} disabled={disabled} sound={sound} onTap={game.tap} />
-      </div>
+          <div className="absolute right-1 bottom-1 z-[6]">
+            <Kerbau me={me} disabled={disabled} sound={sound} onTap={game.tap} scale={stage && stage.w >= 380 ? 5 : 4} />
+          </div>
+        </div>
+      )}
 
       <section className="pixel-panel mt-auto flex items-center gap-2 px-4 py-3">
         <Flag code={state} width={34} className="pixel-ring" />

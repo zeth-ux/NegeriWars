@@ -8,7 +8,7 @@ import { mix, rgb } from "@/pixel/grid";
 import { paint } from "@/pixel/canvas";
 import { kerbau, KERBAU_SIZE, type KerbauFrame } from "@/pixel/kerbau";
 
-const SCALE = 6;
+const DEFAULT_SCALE = 6;
 const MAX_POPS = 14;
 const COMBO_GAP_MS = 600;
 
@@ -18,6 +18,8 @@ type Props = {
   sound: boolean;
   /** Returns false when the tap was ignored (rate cap, blocked). */
   onTap: () => boolean;
+  /** Pixel scale of the sprite (6 normally, smaller when floating over the map). */
+  scale?: number;
 };
 
 function shade(hex: string): string {
@@ -29,7 +31,7 @@ function shade(hex: string): string {
 }
 
 /** The kerbau IS the tap button: it squashes, moos, blinks, and throws +1s. */
-export default function Kerbau({ me, disabled, sound, onTap }: Props) {
+export default function Kerbau({ me, disabled, sound, onTap, scale = DEFAULT_SCALE }: Props) {
   const { ref: jellyRef, kick } = useJelly<HTMLButtonElement>();
   const canvas = useRef<HTMLCanvasElement>(null);
   const fx = useRef<HTMLDivElement>(null);
@@ -140,7 +142,7 @@ export default function Kerbau({ me, disabled, sound, onTap }: Props) {
         <canvas
           ref={canvas}
           className="pixelated block"
-          style={{ width: KERBAU_SIZE.w * SCALE, height: KERBAU_SIZE.h * SCALE }}
+          style={{ width: KERBAU_SIZE.w * scale, height: KERBAU_SIZE.h * scale }}
         />
       </button>
       {/* ground shadow */}
