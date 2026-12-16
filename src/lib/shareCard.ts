@@ -2,6 +2,7 @@
 import { STATES, type StateCode } from "@/config/states";
 import { drawScaled } from "@/pixel/canvas";
 import { mix, rgb } from "@/pixel/grid";
+import { pixelNumber } from "@/pixel/digits";
 import { kerbau } from "@/pixel/kerbau";
 import { makeScene, mytHour, phaseAt } from "@/pixel/scene";
 
@@ -43,7 +44,8 @@ function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, si
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = shadow;
-  ctx.fillText(s, x + size * 0.07, y + size * 0.09);
+  const o = Math.max(3, Math.round(size * 0.05));
+  ctx.fillText(s, x + o, y + o);
   ctx.fillStyle = color;
   ctx.fillText(s, x, y);
 }
@@ -73,9 +75,21 @@ export async function makeShareCard({ state, myWeek, rank }: CardInput): Promise
     ctx.fillRect(W / 2 - 168, 222, 336, 176);
     ctx.drawImage(flag, W / 2 - 160, 230, 320, 160);
   }
-  text(ctx, "Aku dah tekan", W / 2, 490, 56, "#5b3a1e", font, "#e9cf9a");
-  text(ctx, nf.format(myWeek), W / 2, 620, 150, st.colour, font);
-  text(ctx, `tap untuk ${st.short.toUpperCase()}!`, W / 2, 712, 60, "#2b2233", font, "#e9cf9a");
+  text(ctx, "Aku dah tekan", W / 2, 478, 56, "#5b3a1e", font, "#e9cf9a");
+  // Big number in hand-made pixel digits: always crisp, gold on ink, whatever the state colour.
+  const num = pixelNumber(nf.format(myWeek), "#ffd23f", "#d99a1e");
+  const scale = Math.max(6, Math.min(15, Math.floor(760 / num.w)));
+  const nw = num.w * scale;
+  const nh = num.h * scale;
+  const nx = Math.round(W / 2 - nw / 2);
+  const ny = Math.round(588 - nh / 2);
+  // dark plate with a state-colour rim, so the gold digits always pop
+  ctx.fillStyle = st.colour;
+  ctx.fillRect(nx - 30, ny - 14, nw + 60, nh + 28);
+  ctx.fillStyle = "#2b2233";
+  ctx.fillRect(nx - 22, ny - 6, nw + 44, nh + 12);
+  drawScaled(ctx, num, nx, ny, scale);
+  text(ctx, `tap untuk ${st.short.toUpperCase()}!`, W / 2, 732, 56, "#2b2233", font, "#e9cf9a");
   const rankLine = rank > 0 ? `${st.short} #${rank} minggu ni` : "Minggu baru, jom tarik!";
   ctx.fillStyle = "#2b2233";
   ctx.fillRect(W / 2 - 300, 760, 600, 104);
