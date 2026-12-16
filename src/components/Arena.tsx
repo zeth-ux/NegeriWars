@@ -64,9 +64,56 @@ function savePref(key: string, v: string) {
   } catch {}
 }
 
-function ringSize() {
-  // Leave room for the view tabs above the ring.
-  return Math.round(Math.min(window.innerWidth - 36, 340, Math.max(240, window.innerHeight * 0.42 - 36)));
+/** Phone on its side (or a short, wide window): ring/map left, controls right. */
+const isLandscape = () => window.innerWidth > window.innerHeight && window.innerHeight < 560;
+
+/** Height of the ring's caption row (lean + crown chips) under the ring. */
+const RING_CAPTION = 46;
+const KERBAU_H = (k: number) => 32 * k + 6; // sprite + ground shadow
+
+/**
+ * The ring's flags sit just outside the ring itself (TugRing puts them at 0.34·size + 30 px
+ * from the centre), so a small ring spills past its own box. This is how far, per side.
+ */
+const ringSpill = (r: number) => Math.max(0, Math.ceil(46 - 0.16 * r));
+/** Height the ring really takes: spill above (plus room for the crown) and below. */
+const ringBox = (r: number) => r + 2 * ringSpill(r) + 10;
+
+/** Biggest ring that fits w x h (flags included), between 150 and max. */
+function fitRing(w: number, h: number, max: number): number {
+  for (let r = Math.floor(Math.min(max, w - 16)); r > 150; r--) if (ringBox(r) <= h && r + 2 * ringSpill(r) <= w - 4) return r;
+  return 150;
+}
+
+/**
+ * Biggest ring and kerbau that fit the measured stage together: bigger kerbau first,
+ * shrinking it before the ring gets too small to read.
+ */
+function fitTali(w: number, h: number, maxRing: number): { ring: number; k: number } {
+  for (const k of [6, 5, 4, 3]) {
+    const ring = fitRing(w, h - KERBAU_H(k) - RING_CAPTION - 8, maxRing);
+    if (ring >= 230 || k === 3) return { ring, k };
+  }
+  return { ring: 150, k: 3 };
+}
+
+/** Watches an element's content size. */
+function useBox(deps: unknown[]) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const w = Math.floor(entry.contentRect.width);
+      const h = Math.floor(entry.contentRect.height);
+      setBox((b) => (b && b.w === w && b.h === h ? b : { w, h }));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return [ref, box] as const;
 }
 
 export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwitchDenied }: Props) {
@@ -74,24 +121,19 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
   const game = useGame({ state, onSwitchDenied });
   const [sheet, setSheet] = useState(false);
   const [sound, setSound] = useState(loadSoundOn);
-  const [size] = useState(ringSize);
-  // Shorter phones get a slightly smaller kerbau so the ring captions fit.
-  const [kScale] = useState(() => (window.innerHeight < 800 ? 5 : 6));
-  // Map stage fills whatever height is left between the top chips and the bottom panel.
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [stage, setStage] = useState<{ w: number; h: number } | null>(null);
   const [view, setView] = useState<View>(() => loadPref<View>("nw.view", ["tali", "peta"], "tali"));
   const [mapMode, setMapMode] = useState<TerritoryMode>(() => loadPref<TerritoryMode>("nw.mapMode", ["total", "capita"], "total"));
+  // Layout follows the screen live (rotation, split screen, address bar), not just the first size.
+  const [land, setLand] = useState(isLandscape);
   useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      const r = entry.contentRect;
-      setStage({ w: Math.floor(r.width), h: Math.floor(r.height) });
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [view]);
+    const on = () => setLand(isLandscape());
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  // The stage is whatever space is left between the top bits and the bottom panel.
+  const [stageRef, stage] = useBox([view, land]);
+  // Landscape: the kerbau gets its own slot in the right column.
+  const [slotRef, slot] = useBox([land]);
 
   const pickView = (v: View) => {
     setView(v);
@@ -215,123 +257,246 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
       </>
     );
 
+  const kerbau = (k: number, onHit: (combo: number) => void) => (
+    <Kerbau me={me} disabled={disabled} sound={sound} onTap={game.tap} onHit={onHit} gear={ach.gear} scale={k} />
+  );
+  const maxRing = stage && stage.w >= 500 ? 440 : 340;
+  const tali = stage ? (land ? { ring: fitRing(stage.w, stage.h - RING_CAPTION - 8, 440), k: 0 } : fitTali(stage.w, stage.h, maxRing)) : null;
+  const ring = tali && (
+    <div style={{ width: tali.ring, paddingTop: ringSpill(tali.ring) + 10, paddingBottom: ringSpill(tali.ring) }}>
+      <TugRing board={game.board} mine={state} size={tali.ring} crown={game.crown} />
+    </div>
+  );
+  const mapStage = (floatKerbau: boolean) => (
+    <div ref={stageRef} className={`pixel-ring relative min-h-0 overflow-hidden ${land ? "" : "-mx-3 flex-1"}`}>
+      {stage && <MapView board={game.board} mine={state} width={stage.w} height={stage.h} mode={mapMode} crown={game.crown} />}
+      <button
+        onClick={flipMapMode}
+        aria-label={mapMode === "total" ? "Kira ikut jumlah tap. Tekan untuk ikut per kepala" : "Kira ikut tap per kepala. Tekan untuk ikut jumlah"}
+        className="pixel-btn absolute top-2 left-2 z-[5] flex h-9 items-center px-2 text-[12px] leading-tight font-bold [--btn:#8fd3ff] [--btn-d:#4f9fcf]"
+      >
+        {mapMode === "total" ? "Ikut: Jumlah" : "Ikut: Per kepala"}
+      </button>
+      {floatKerbau && stage && <div className="absolute right-1 bottom-1 z-[6]">{kerbau(stage.h < 360 ? 3 : stage.w >= 380 ? 5 : 4, onMapHit)}</div>}
+    </div>
+  );
+  // Landscape kerbau: as big as its slot allows.
+  const slotK = slot ? Math.max(2, Math.min(6, Math.floor((slot.h - 6) / 32), Math.floor(slot.w / 32))) : 3;
+  const pad = "pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]";
+
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-stretch gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <header className="flex items-start justify-between gap-2">
-        <h1 className="title-pixel text-[26px] leading-[0.85] font-bold tracking-wide">
-          NEGERI
-          <br />
-          WARS
-        </h1>
-        <div className="flex items-center gap-1.5">
-          <Countdown onReset={game.refresh} />
-          <button onClick={toggleSound} aria-label={sound ? "Tutup bunyi" : "Buka bunyi"} aria-pressed={sound} className="pixel-btn flex size-10 items-center justify-center [--btn:#f7e6c0] [--btn-d:#d9b97a]">
-            {sound ? <SoundOnIcon size={20} /> : <SoundOffIcon size={20} />}
-          </button>
-          <Link href="/about" aria-label="Pasal game ni" className="pixel-btn flex size-10 items-center justify-center [--btn:#f7e6c0] [--btn-d:#d9b97a]">
-            <InfoIcon size={16} />
-          </Link>
-        </div>
-      </header>
-
-      {notice && (
-        <button onClick={onDismissNotice} className="pixel-chip text-left text-sm">
-          {notice} <span className="opacity-60">✕</span>
-        </button>
-      )}
-      {game.banner && (
-        <p role="status" className="pixel-chip flex items-center gap-2 text-sm">
-          {(game.banner === "offline" || game.banner === "not_configured") && <WifiOffIcon size={16} />}
-          {BANNER_COPY[game.banner]}
-        </p>
-      )}
-
-      <LiveChip status={status} news={tk.queue} />
-
-      <div className="mx-auto flex gap-1.5" role="tablist" aria-label="Pilih paparan">
-        {(["tali", "peta"] as const).map((v) => (
-          <button
-            key={v}
-            role="tab"
-            aria-selected={view === v}
-            onClick={() => pickView(v)}
-            className={`pixel-btn px-3 py-1 text-[14px] font-bold ${view === v ? "[--btn:#ffd23f] [--btn-d:#c98f17]" : "[--btn:#f7e6c0] [--btn-d:#d9b97a]"}`}
-          >
-            <span className="flex items-center gap-1.5">
-              {v === "tali" ? <RopeIcon size={14} /> : <MapIcon size={16} />}
-              {v === "tali" ? "Tarik Tali" : "Rebut Tanah"}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {view === "tali" ? (
-        <>
-          <div className="mx-auto pt-2" style={{ width: size }}>
-            <TugRing board={game.board} mine={state} size={size} crown={game.crown} />
-          </div>
-          <div className="mt-1 flex justify-center">
-            <Kerbau me={me} disabled={disabled} sound={sound} onTap={game.tap} onHit={ach.onHit} gear={ach.gear} scale={kScale} />
-          </div>
-        </>
-      ) : (
-        <div ref={stageRef} className="pixel-ring relative -mx-3 min-h-[300px] flex-1 overflow-hidden">
-          {stage && <MapView board={game.board} mine={state} width={stage.w} height={stage.h} mode={mapMode} crown={game.crown} />}
-          <button
-            onClick={flipMapMode}
-            aria-label={mapMode === "total" ? "Kira ikut jumlah tap. Tekan untuk ikut per kepala" : "Kira ikut tap per kepala. Tekan untuk ikut jumlah"}
-            className="pixel-btn absolute top-2 left-2 z-[5] px-2 py-1 text-[12px] leading-tight font-bold [--btn:#8fd3ff] [--btn-d:#4f9fcf]"
-          >
-            {mapMode === "total" ? "Ikut: Jumlah" : "Ikut: Per kepala"}
-          </button>
-          <div className="absolute right-1 bottom-1 z-[6]">
-            <Kerbau me={me} disabled={disabled} sound={sound} onTap={game.tap} onHit={onMapHit} gear={ach.gear} scale={stage && stage.w >= 380 ? 5 : 4} />
-          </div>
-        </div>
-      )}
-
-      <section className="pixel-panel mt-auto flex items-center gap-2 px-4 py-3">
-        <button
-          onClick={() => {
-            setMisView(ach.missionSnapshot());
-            setRec(ach.snapshot());
-          }}
-          aria-label="Rekod dan lencana kau"
-          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+    <>
+      {land ? (
+        <main
+          className={`grid h-screen h-dvh grid-cols-[minmax(0,1fr)_minmax(290px,340px)] gap-3 overflow-hidden pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] ${pad}`}
         >
-          <span className="relative">
-            <Flag code={state} width={34} className="pixel-ring" />
-            <span
-              className={`absolute -top-3 -left-2 flex items-center px-1 py-0.5 text-[10px] leading-none shadow-[0_0_0_2px_#2b2233] ${ach.missionsDone >= 3 ? "bg-[#6fbf4a]" : "bg-lime"}`}
-              aria-label={`Misi hari ni: ${ach.missionsDone} daripada 3`}
-            >
-              <Num text={`${ach.missionsDone}/3`} px={1} />
-            </span>
-            <span className="absolute -right-2 -bottom-3 flex items-center gap-0.5 bg-gold px-1 py-0.5 text-[10px] leading-none shadow-[0_0_0_2px_#2b2233]">
-              <TrophyIcon size={9} />
-              <Num text={String(ach.unlockedCount)} px={1} />
-            </span>
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col leading-none">
-            <span className="text-[12px] text-ink-soft">Tap kau minggu ni</span>
-            <span className="mt-1 flex">
-              <Num text={nf.format(game.myWeek)} px={game.myWeek >= 100_000 ? 2 : 3} />
-            </span>
-            <span className="sr-only" aria-live="polite">
-              {nf.format(game.myConfirmed)} tap untuk {me.name}
-            </span>
+          {view === "tali" ? (
+            <div ref={stageRef} className="flex min-h-0 items-center justify-center">
+              {ring}
+            </div>
+          ) : (
+            mapStage(false)
+          )}
+          <div className="flex min-h-0 flex-col gap-2">
+            <header className="flex items-start justify-between gap-2">
+              <h1 className="title-pixel shrink-0 text-[22px] leading-[0.85] font-bold tracking-wide min-[360px]:text-[26px]">
+                NEGERI
+                <br />
+                WARS
+              </h1>
+              <div className="flex min-w-0 items-center gap-1 min-[360px]:gap-1.5">
+                <Countdown onReset={game.refresh} />
+                <button onClick={toggleSound} aria-label={sound ? "Tutup bunyi" : "Buka bunyi"} aria-pressed={sound} className="pixel-btn flex size-10 shrink-0 items-center justify-center [--btn:#f7e6c0] [--btn-d:#d9b97a]">
+                  {sound ? <SoundOnIcon size={20} /> : <SoundOffIcon size={20} />}
+                </button>
+                <Link href="/about" aria-label="Pasal game ni" className="pixel-btn flex size-10 shrink-0 items-center justify-center [--btn:#f7e6c0] [--btn-d:#d9b97a]">
+                  <InfoIcon size={16} />
+                </Link>
+              </div>
+            </header>
+
+            {notice && (
+              <button onClick={onDismissNotice} className="pixel-chip text-left text-sm">
+                {notice} <span className="opacity-60">✕</span>
+              </button>
+            )}
+            {game.banner && (
+              <p role="status" className="pixel-chip flex items-center gap-2 text-sm">
+                {(game.banner === "offline" || game.banner === "not_configured") && <WifiOffIcon size={16} />}
+                {BANNER_COPY[game.banner]}
+              </p>
+            )}
+
+            <LiveChip status={status} news={tk.queue} />
+
+            <div className="mx-auto flex gap-1.5" role="tablist" aria-label="Pilih paparan">
+              {(["tali", "peta"] as const).map((v) => (
+                <button
+                  key={v}
+                  role="tab"
+                  aria-selected={view === v}
+                  onClick={() => pickView(v)}
+                  className={`pixel-btn flex h-10 items-center px-3 text-[14px] font-bold ${view === v ? "[--btn:#ffd23f] [--btn-d:#c98f17]" : "[--btn:#f7e6c0] [--btn-d:#d9b97a]"}`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    {v === "tali" ? <RopeIcon size={14} /> : <MapIcon size={16} />}
+                    {v === "tali" ? "Tarik Tali" : "Rebut Tanah"}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div ref={slotRef} className="flex min-h-0 flex-1 items-end justify-center overflow-hidden">
+              {kerbau(slotK, view === "peta" ? onMapHit : ach.onHit)}
+            </div>
+            <section className="pixel-panel flex shrink-0 items-center gap-2 px-3 py-3 min-[360px]:px-4">
+              <button
+                onClick={() => {
+                  setMisView(ach.missionSnapshot());
+                  setRec(ach.snapshot());
+                }}
+                aria-label="Rekod dan lencana kau"
+                className="flex min-w-0 flex-1 items-center gap-2 text-left"
+              >
+                <span className="relative">
+                  <Flag code={state} width={34} className="pixel-ring" />
+                  <span
+                    className={`absolute -top-3 -left-2 flex items-center px-1 py-0.5 text-[10px] leading-none shadow-[0_0_0_2px_#2b2233] ${ach.missionsDone >= 3 ? "bg-[#6fbf4a]" : "bg-lime"}`}
+                    aria-label={`Misi hari ni: ${ach.missionsDone} daripada 3`}
+                  >
+                    <Num text={`${ach.missionsDone}/3`} px={1} />
+                  </span>
+                  <span className="absolute -right-2 -bottom-3 flex items-center gap-0.5 bg-gold px-1 py-0.5 text-[10px] leading-none shadow-[0_0_0_2px_#2b2233]">
+                    <TrophyIcon size={9} />
+                    <Num text={String(ach.unlockedCount)} px={1} />
+                  </span>
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col leading-none">
+                  <span className="text-[11px] whitespace-nowrap text-ink-soft min-[360px]:text-[12px]">Tap kau minggu ni</span>
+                  <span className="mt-1 flex">
+                    <Num text={nf.format(game.myWeek)} px={game.myWeek >= 100_000 ? 2 : 3} />
+                  </span>
+                  <span className="sr-only" aria-live="polite">
+                    {nf.format(game.myConfirmed)} tap untuk {me.name}
+                  </span>
+                </div>
+              </button>
+              <button onClick={() => setRally(true)} aria-label="Panggil geng" className="pixel-btn flex size-10 shrink-0 items-center justify-center min-[360px]:size-11 [--btn:#ffd23f] [--btn-d:#c98f17]">
+                <ShareIcon size={18} />
+              </button>
+              <button onClick={() => setSheet(true)} aria-label="Papan markah" className="pixel-btn flex size-10 shrink-0 items-center justify-center min-[360px]:size-11 [--btn:#8fd3ff] [--btn-d:#4f9fcf]">
+                <ListIcon size={18} />
+              </button>
+              <button onClick={switchState} aria-label="Tukar negeri" className="pixel-btn flex size-10 shrink-0 items-center justify-center min-[360px]:size-11 [--btn:#f7e6c0] [--btn-d:#d9b97a]">
+                <SwapIcon size={18} />
+              </button>
+            </section>
           </div>
-        </button>
-        <button onClick={() => setRally(true)} aria-label="Panggil geng" className="pixel-btn flex size-11 items-center justify-center [--btn:#ffd23f] [--btn-d:#c98f17]">
-          <ShareIcon size={18} />
-        </button>
-        <button onClick={() => setSheet(true)} aria-label="Papan markah" className="pixel-btn flex size-11 items-center justify-center [--btn:#8fd3ff] [--btn-d:#4f9fcf]">
-          <ListIcon size={18} />
-        </button>
-        <button onClick={switchState} aria-label="Tukar negeri" className="pixel-btn flex size-11 items-center justify-center [--btn:#f7e6c0] [--btn-d:#d9b97a]">
-          <SwapIcon size={18} />
-        </button>
-      </section>
+        </main>
+      ) : (
+        <main className={`mx-auto flex h-screen h-dvh max-w-md flex-col gap-2 overflow-hidden px-3 md:max-w-xl ${pad}`}>
+          <header className="flex items-start justify-between gap-2">
+            <h1 className="title-pixel shrink-0 text-[22px] leading-[0.85] font-bold tracking-wide min-[360px]:text-[26px]">
+              NEGERI
+              <br />
+              WARS
+            </h1>
+            <div className="flex min-w-0 items-center gap-1 min-[360px]:gap-1.5">
+              <Countdown onReset={game.refresh} />
+              <button onClick={toggleSound} aria-label={sound ? "Tutup bunyi" : "Buka bunyi"} aria-pressed={sound} className="pixel-btn flex size-10 shrink-0 items-center justify-center [--btn:#f7e6c0] [--btn-d:#d9b97a]">
+                {sound ? <SoundOnIcon size={20} /> : <SoundOffIcon size={20} />}
+              </button>
+              <Link href="/about" aria-label="Pasal game ni" className="pixel-btn flex size-10 shrink-0 items-center justify-center [--btn:#f7e6c0] [--btn-d:#d9b97a]">
+                <InfoIcon size={16} />
+              </Link>
+            </div>
+          </header>
+
+          {notice && (
+            <button onClick={onDismissNotice} className="pixel-chip text-left text-sm">
+              {notice} <span className="opacity-60">✕</span>
+            </button>
+          )}
+          {game.banner && (
+            <p role="status" className="pixel-chip flex items-center gap-2 text-sm">
+              {(game.banner === "offline" || game.banner === "not_configured") && <WifiOffIcon size={16} />}
+              {BANNER_COPY[game.banner]}
+            </p>
+          )}
+
+          <LiveChip status={status} news={tk.queue} />
+
+          <div className="mx-auto flex gap-1.5" role="tablist" aria-label="Pilih paparan">
+            {(["tali", "peta"] as const).map((v) => (
+              <button
+                key={v}
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => pickView(v)}
+                className={`pixel-btn flex h-10 items-center px-3 text-[14px] font-bold ${view === v ? "[--btn:#ffd23f] [--btn-d:#c98f17]" : "[--btn:#f7e6c0] [--btn-d:#d9b97a]"}`}
+              >
+                <span className="flex items-center gap-1.5">
+                  {v === "tali" ? <RopeIcon size={14} /> : <MapIcon size={16} />}
+                  {v === "tali" ? "Tarik Tali" : "Rebut Tanah"}
+                </span>
+              </button>
+            ))}
+          </div>
+
+
+          {view === "tali" ? (
+            <div ref={stageRef} className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2">
+              {ring}
+              {tali && kerbau(tali.k, ach.onHit)}
+            </div>
+          ) : (
+            mapStage(true)
+          )}
+
+          <section className="pixel-panel flex shrink-0 items-center gap-2 px-3 py-3 min-[360px]:px-4">
+            <button
+              onClick={() => {
+                setMisView(ach.missionSnapshot());
+                setRec(ach.snapshot());
+              }}
+              aria-label="Rekod dan lencana kau"
+              className="flex min-w-0 flex-1 items-center gap-2 text-left"
+            >
+              <span className="relative">
+                <Flag code={state} width={34} className="pixel-ring" />
+                <span
+                  className={`absolute -top-3 -left-2 flex items-center px-1 py-0.5 text-[10px] leading-none shadow-[0_0_0_2px_#2b2233] ${ach.missionsDone >= 3 ? "bg-[#6fbf4a]" : "bg-lime"}`}
+                  aria-label={`Misi hari ni: ${ach.missionsDone} daripada 3`}
+                >
+                  <Num text={`${ach.missionsDone}/3`} px={1} />
+                </span>
+                <span className="absolute -right-2 -bottom-3 flex items-center gap-0.5 bg-gold px-1 py-0.5 text-[10px] leading-none shadow-[0_0_0_2px_#2b2233]">
+                  <TrophyIcon size={9} />
+                  <Num text={String(ach.unlockedCount)} px={1} />
+                </span>
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col leading-none">
+                <span className="text-[11px] whitespace-nowrap text-ink-soft min-[360px]:text-[12px]">Tap kau minggu ni</span>
+                <span className="mt-1 flex">
+                  <Num text={nf.format(game.myWeek)} px={game.myWeek >= 100_000 ? 2 : 3} />
+                </span>
+                <span className="sr-only" aria-live="polite">
+                  {nf.format(game.myConfirmed)} tap untuk {me.name}
+                </span>
+              </div>
+            </button>
+            <button onClick={() => setRally(true)} aria-label="Panggil geng" className="pixel-btn flex size-10 shrink-0 items-center justify-center min-[360px]:size-11 [--btn:#ffd23f] [--btn-d:#c98f17]">
+              <ShareIcon size={18} />
+            </button>
+            <button onClick={() => setSheet(true)} aria-label="Papan markah" className="pixel-btn flex size-10 shrink-0 items-center justify-center min-[360px]:size-11 [--btn:#8fd3ff] [--btn-d:#4f9fcf]">
+              <ListIcon size={18} />
+            </button>
+            <button onClick={switchState} aria-label="Tukar negeri" className="pixel-btn flex size-10 shrink-0 items-center justify-center min-[360px]:size-11 [--btn:#f7e6c0] [--btn-d:#d9b97a]">
+              <SwapIcon size={18} />
+            </button>
+          </section>
+        </main>
+      )}
 
       {sharing && (
         <p role="status" className="pixel-chip fixed bottom-24 left-1/2 z-30 -translate-x-1/2 text-sm">
@@ -356,6 +521,6 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
       {rec && misView && <RecordSheet stats={rec} missions={misView} state={state} gear={ach.gear} onToggleGear={ach.toggleGear} onClose={() => setRec(null)} />}
       {sheet && <FullBoardSheet rows={rows} mine={state} prevRanks={prevRanks} onClose={() => setSheet(false)} />}
       {rally && <RallySheet state={state} rows={rows} onCard={share} onShared={ach.onShare} onClose={() => setRally(false)} />}
-    </main>
+    </>
   );
 }

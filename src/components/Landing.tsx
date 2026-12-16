@@ -23,6 +23,13 @@ type Live = { total: number; leader: StateCode | null; crown: StateCode | null }
 export default function Landing({ mine, rally, onStart }: Props) {
   const [live, setLive] = useState<Live | null>(null);
   const [music, setMusic] = useState(() => loadMusicOn() && loadSoundOn());
+  // Short screens (small phones, landscape) get a smaller kerbau so MULA! stays in view.
+  const [short, setShort] = useState(() => window.innerHeight < 720);
+  useEffect(() => {
+    const on = () => setShort(window.innerHeight < 720);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
 
   useEffect(() => {
     setMusicLevel(0.55); // starts on the first touch (browser rule)
@@ -57,7 +64,7 @@ export default function Landing({ mine, rally, onStart }: Props) {
   const nf = new Intl.NumberFormat("en-MY");
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center gap-3 px-4 pt-4 pb-6 text-center">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-center [@media(max-height:720px)]:gap-2">
       <div className="flex w-full justify-between">
         <button
           onClick={toggleMusic}
@@ -73,7 +80,7 @@ export default function Landing({ mine, rally, onStart }: Props) {
         </Link>
       </div>
 
-      <h1 className="title-pixel text-[52px] leading-[0.9] font-bold">
+      <h1 className="title-pixel text-[52px] leading-[0.9] font-bold [@media(max-height:720px)]:text-[40px]">
         NEGERI
         <br />
         WARS
@@ -88,10 +95,10 @@ export default function Landing({ mine, rally, onStart }: Props) {
       )}
 
       <div className="mt-1">
-        <KerbauPortrait colour={colour} scale={4} />
+        <KerbauPortrait colour={colour} scale={short ? 3 : 4} />
       </div>
 
-      <section className="pixel-panel flex w-full flex-col gap-2 p-4 text-left text-[15px] leading-snug">
+      <section className="pixel-panel flex w-full flex-col gap-2 p-4 text-left text-[15px] leading-snug [@media(max-height:720px)]:gap-1.5 [@media(max-height:720px)]:p-3 [@media(max-height:720px)]:text-[14px]">
         <p>
           <b>1.</b> Pilih negeri kau.
         </p>
@@ -125,12 +132,15 @@ export default function Landing({ mine, rally, onStart }: Props) {
         <Countdown onReset={noop} />
       </div>
 
-      <button
-        onClick={onStart}
-        className="pixel-btn anim-pulse mt-auto w-full py-3 text-[30px] font-bold tracking-[2px] [--btn:#ffd23f] [--btn-d:#c98f17]"
-      >
-        {mine ? "SAMBUNG!" : "MULA!"}
-      </button>
+      {/* Sticky: on a short screen the start button stays in view while the rest scrolls. */}
+      <div className="sticky bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-10 mt-auto w-full pt-1">
+        <button
+          onClick={onStart}
+          className="pixel-btn anim-pulse w-full py-3 text-[30px] font-bold tracking-[2px] [--btn:#ffd23f] [--btn-d:#c98f17] [@media(max-height:720px)]:py-2 [@media(max-height:720px)]:text-[26px]"
+        >
+          {mine ? "SAMBUNG!" : "MULA!"}
+        </button>
+      </div>
       <p className="text-[12px] opacity-80">Tak payah daftar. Percuma. Reset tiap Isnin 12 pagi.</p>
     </main>
   );

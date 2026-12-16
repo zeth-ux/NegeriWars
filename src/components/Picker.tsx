@@ -50,7 +50,7 @@ export default function Picker({ current, suggested, locked, onChoose, onCancel 
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-3 pt-6 pb-8">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-3 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]">
       <header className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-2">
           <p className="title-pixel text-[15px] font-bold tracking-[3px]">NEGERI WARS</p>
@@ -88,7 +88,8 @@ export default function Picker({ current, suggested, locked, onChoose, onCancel 
                 <span key={isSel ? bump : 0} className={isSel ? "anim-jellyA" : ""}>
                   <Flag code={s.code} width={52} className="pixel-ring" />
                 </span>
-                <span className="text-center text-[12.5px] leading-[1.05] font-bold">{s.short}</span>
+                {/* Two lines reserved for every name, so "N. Sembilan" doesn't make its row taller. */}
+                <span className="flex min-h-[2.1em] items-center text-center text-[12.5px] leading-[1.05] font-bold">{s.short}</span>
               </button>
             </li>
           );
@@ -101,10 +102,10 @@ export default function Picker({ current, suggested, locked, onChoose, onCancel 
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirm-title"
-            className="pixel-panel anim-sheet mx-auto !mb-0 flex w-full max-w-md flex-col items-center gap-3 px-5 pt-5 pb-7"
+            className="pixel-panel anim-sheet mx-auto !mb-0 flex max-h-dvh w-full max-w-md flex-col items-center gap-3 overflow-y-auto px-5 pt-5 pb-[max(1.75rem,env(safe-area-inset-bottom))]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-end gap-3">
+            <div className="flex items-end gap-3 [@media(max-height:480px)]:hidden">
               <KerbauPortrait colour={sel.colour} scale={4} />
               <Flag code={sel.code} width={96} wave className="pixel-ring mb-6" />
             </div>

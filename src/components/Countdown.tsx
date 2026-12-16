@@ -26,7 +26,7 @@ export default function Countdown({ onReset }: { onReset: () => void }) {
   }, []);
 
   return (
-    <span className="pixel-chip tabular flex h-10 items-center gap-1.5 !px-2 text-[15px]" aria-label={`Reset mingguan dalam ${formatWeekCountdown(ms)}`}>
+    <span className="pixel-chip tabular flex h-10 shrink-0 items-center gap-1.5 !px-2 text-[15px] max-[359px]:gap-1 max-[359px]:!px-1.5 max-[359px]:text-[13px]" aria-label={`Reset mingguan dalam ${formatWeekCountdown(ms)}`}>
       <ClockIcon size={14} />
       <span aria-hidden className="flex items-center gap-1">
         <NumText text={formatWeekCountdown(ms)} />
