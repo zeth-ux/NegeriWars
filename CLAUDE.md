@@ -63,6 +63,7 @@ negeri-wars/
 - **Music** (`src/lib/music.ts`): original tune "Lagu Kampung", synthesized live (flute, bells, kompang, gong, bass), no audio files. Starts on the first touch (browser rule). Levels: landing 0.55, picker 0.45, arena 0.16. Muted by the music toggle (`nw.music`) or the sound toggle; skips scheduling while muted/hidden. Never use or imitate an existing song.
 - **Achievements** (`src/lib/achievements.ts`, `useAchievements`): 13 badges, kerbau gear (hat/shades/garland) unlocked by badges, state checkpoints (fireworks when your state passes 1k, 5k, 10k... this week). All localStorage (`nw.stats`, `nw.gear`, `nw.cp`), saved every 3 s not per tap, no extra requests. Record sheet opens from the bottom panel.
 - **Numbers** use the game's own pixel digits (`Num` / `NumText`, glyphs in `src/pixel/digits.ts`), not the UI font.
+- **Link preview:** `public/og.png` (1200x630) + `src/app/icon.png`/`apple-icon.png`, drawn from the game's pixel art by `scripts/og/make.mjs` (run: `node --import ./scripts/og/reg.mjs --experimental-strip-types scripts/og/make.mjs`). Tags in `src/app/layout.tsx` metadata.
 - First screen is the Landing page (once per browser session), then Picker/Arena.
 - `/api/tap` responses include the board, so tapping clients don't also poll.
 - `/api/board` is CDN-cached (`s-maxage=2, stale-while-revalidate=5`).
