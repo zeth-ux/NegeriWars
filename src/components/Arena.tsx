@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { STATES, type StateCode } from "@/config/states";
 import { gapAbove, rankBoard, type Board } from "@/lib/board";
 import { loadSoundOn, saveSoundOn } from "@/lib/feedback";
@@ -13,6 +13,7 @@ import { FlameIcon, InfoIcon, ListIcon, ShareIcon, SoundOffIcon, SoundOnIcon, Sw
 import Kerbau from "./Kerbau";
 import { FullBoardSheet } from "./Leaderboard";
 import TugRing from "./TugRing";
+import { refreshMusic, setMusicLevel } from "@/lib/music";
 import MapView from "./MapView";
 import type { TerritoryMode } from "@/lib/territory";
 
@@ -96,11 +97,15 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
   const disabled = game.banner === "capped" || game.banner === "paused";
 
   const toggleSound = () => {
-    setSound((on) => {
-      saveSoundOn(!on);
-      return !on;
-    });
+    const on = !sound;
+    setSound(on);
+    saveSoundOn(on);
+    refreshMusic();
   };
+
+  useEffect(() => {
+    setMusicLevel(0.16); // quiet under the taps
+  }, []);
   const switchState = async () => {
     await game.flushNow();
     onSwitch();

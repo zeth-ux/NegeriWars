@@ -6,6 +6,7 @@ import { STATES, STATE_LIST, type StateCode } from "@/config/states";
 import { paint } from "@/pixel/canvas";
 import { mix, rgb } from "@/pixel/grid";
 import { kerbau, KERBAU_SIZE } from "@/pixel/kerbau";
+import { setMusicLevel } from "@/lib/music";
 import Flag from "./Flag";
 import { ArrowIcon, ClockIcon, InfoIcon } from "./Icons";
 
@@ -34,6 +35,10 @@ export function KerbauPortrait({ colour, scale }: { colour: string; scale: numbe
 export default function Picker({ current, locked, onChoose, onCancel }: Props) {
   const [selected, setSelected] = useState<StateCode | null>(null);
   const [bump, setBump] = useState(0);
+
+  useEffect(() => {
+    setMusicLevel(0.45);
+  }, []);
   const sel = selected ? STATES[selected] : null;
 
   const pick = (code: StateCode) => {

@@ -6,7 +6,9 @@ import { STATES, type StateCode } from "@/config/states";
 import type { BoardResponse } from "@/lib/api";
 import { rankBoard } from "@/lib/board";
 import Flag from "./Flag";
-import { CrownIcon, FlameIcon, InfoIcon } from "./Icons";
+import { CrownIcon, FlameIcon, InfoIcon, SoundOffIcon, SoundOnIcon } from "./Icons";
+import { loadMusicOn, refreshMusic, saveMusicOn, setMusicLevel } from "@/lib/music";
+import { loadSoundOn, saveSoundOn } from "@/lib/feedback";
 import { KerbauPortrait } from "./Picker";
 import Countdown from "./Countdown";
 
@@ -19,6 +21,19 @@ type Live = { total: number; leader: StateCode | null; crown: StateCode | null }
 /** First screen: a few words, a live taste of the war, one big MULA button. */
 export default function Landing({ mine, onStart }: Props) {
   const [live, setLive] = useState<Live | null>(null);
+  const [music, setMusic] = useState(() => loadMusicOn() && loadSoundOn());
+
+  useEffect(() => {
+    setMusicLevel(0.55); // starts on the first touch (browser rule)
+  }, []);
+
+  const toggleMusic = () => {
+    const on = !music;
+    setMusic(on);
+    saveMusicOn(on);
+    if (on) saveSoundOn(true);
+    refreshMusic();
+  };
 
   useEffect(() => {
     // One CDN-cached board read (no Redis hit for most visitors).
@@ -42,7 +57,16 @@ export default function Landing({ mine, onStart }: Props) {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center gap-3 px-4 pt-4 pb-6 text-center">
-      <div className="flex w-full justify-end">
+      <div className="flex w-full justify-between">
+        <button
+          onClick={toggleMusic}
+          aria-label={music ? "Tutup muzik" : "Buka muzik"}
+          aria-pressed={music}
+          className="pixel-btn flex h-10 items-center gap-1.5 px-3 text-[13px] font-bold [--btn:#f7e6c0] [--btn-d:#d9b97a]"
+        >
+          {music ? <SoundOnIcon size={18} /> : <SoundOffIcon size={18} />}
+          Muzik
+        </button>
         <Link href="/about" aria-label="Pasal game ni" className="pixel-btn flex size-10 items-center justify-center [--btn:#f7e6c0] [--btn-d:#d9b97a]">
           <InfoIcon size={16} />
         </Link>

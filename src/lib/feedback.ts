@@ -20,7 +20,7 @@ export function saveSoundOn(on: boolean) {
   }
 }
 
-function audio(): AudioContext | null {
+export function audio(): AudioContext | null {
   try {
     ctx ??= new AudioContext();
     if (ctx.state === "suspended") void ctx.resume();

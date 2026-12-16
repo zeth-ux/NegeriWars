@@ -60,6 +60,7 @@ negeri-wars/
 - State switch allowed once per week per device (enforced in the Lua script). **Exception: the admin** (Imran): `/admin` + `ADMIN_KEY` sets `a: 1` in the signed `nw_s` cookie, and `tap.lua` (ARGV[6]) then allows unlimited switches. Daily caps still apply.
 - Bot check: Turnstile once per 12 h session via `/api/session` (`h: 1` in `nw_s`); `/api/tap` returns 401 `need_check` without it when `TURNSTILE_SECRET_KEY` is set.
 - **Peta view** (`MapView`, `src/lib/territory.ts`): pixel map in `src/config/mapGrid.ts`, traced from geoBoundaries (© OpenStreetMap, ODbL; credit on About) by `scripts/map/raster.mjs`. Each land pixel goes to argmax of LAMBDA·ln(share) − distance from that state's home land (+ sea penalty between peninsula and Borneo). Modes: total taps or per capita. Client-only, no extra requests.
+- **Music** (`src/lib/music.ts`): original tune "Lagu Kampung", synthesized live (flute, bells, kompang, gong, bass), no audio files. Starts on the first touch (browser rule). Levels: landing 0.55, picker 0.45, arena 0.16. Muted by the music toggle (`nw.music`) or the sound toggle; skips scheduling while muted/hidden. Never use or imitate an existing song.
 - First screen is the Landing page (once per browser session), then Picker/Arena.
 - `/api/tap` responses include the board, so tapping clients don't also poll.
 - `/api/board` is CDN-cached (`s-maxage=2, stale-while-revalidate=5`).

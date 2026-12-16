@@ -44,7 +44,7 @@ export default function About() {
           <li>Share kad kau, ajak geng negeri kau tarik sama!</li>
         </ol>
         <h2 className="mt-2 text-xl font-bold">Privasi</h2>
-        <p>Art pixel, kerbau dan bunyi semua dilukis/dijana sendiri untuk game ni. Tak ada login. Kami simpan ID rawak dalam phone kau je, untuk had tap harian. IP disimpan dalam bentuk hash, bukan asal.</p>
+        <p>Art pixel, kerbau, bunyi dan lagu "Lagu Kampung" semua dilukis/digubah sendiri untuk game ni (lagu asal, dimainkan terus oleh browser, bukan rakaman). Tak ada login. Kami simpan ID rawak dalam phone kau je, untuk had tap harian. IP disimpan dalam bentuk hash, bukan asal.</p>
       </section>
 
       <section className="pixel-panel flex flex-col gap-2 p-5 text-[15px] leading-relaxed">
