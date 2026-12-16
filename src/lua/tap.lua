@@ -12,6 +12,7 @@
 -- ARGV[3] now in ms
 -- ARGV[4] device/ip TTL seconds (a bit over a day)
 -- ARGV[5] week TTL seconds (board + player, a bit over a week)
+-- ARGV[6] "1" when the session is the game admin's (unlimited state switches), else "0"
 --
 -- Returns { status, accepted, mine, myState, flushMs, pollMs, weekHashFlat }
 -- status: ok | capped | paused | slow | switch_denied
@@ -39,6 +40,7 @@ local n       = tonumber(ARGV[2])
 local now     = tonumber(ARGV[3])
 local devTtl  = tonumber(ARGV[4])
 local weekTtl = tonumber(ARGV[5])
+local isAdmin = ARGV[6] == '1'
 
 local dev  = redis.call('HMGET', KEYS[2], 'n', 'last')
 local devN = tonumber(dev[1]) or 0
@@ -57,10 +59,10 @@ end
 if paused == 1 then return reply('paused', 0, plState) end
 if now - last < minIntervalMs then return reply('slow', 0, plState) end
 
--- State switch: allowed once per week. The personal weekly count restarts;
+-- State switch: allowed once per week (the admin: unlimited). The personal weekly count restarts;
 -- the daily device cap (n) does not, so switching can't dodge the cap.
 if plState ~= '' and plState ~= state then
-  if switches >= 1 then return reply('switch_denied', 0, plState) end
+  if switches >= 1 and not isAdmin then return reply('switch_denied', 0, plState) end
   switches = switches + 1
   mine = 0
   redis.call('HSET', KEYS[5], 'state', state, 'switches', switches, 'mine', 0)

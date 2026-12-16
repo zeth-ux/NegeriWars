@@ -24,10 +24,10 @@ describe("session cookie", () => {
     expect(readSession(token, SECRET, SESSION_TTL_MS + 1)).toBeNull();
   });
   it("keeps the human-checked flag and refreshing preserves it", () => {
-    const { token } = makeSession(SECRET, "dev-1", 1000, true);
+    const { token } = makeSession(SECRET, "dev-1", 1000, { h: 1 });
     const p = readSession(token, SECRET, 2000)!;
     expect(p.h).toBe(1);
-    expect(readSession(makeSession(SECRET, p.d, 3000, p.h === 1).token, SECRET, 4000)?.h).toBe(1);
+    expect(readSession(makeSession(SECRET, p.d, 3000, { h: p.h }).token, SECRET, 4000)?.h).toBe(1);
     expect(readSession(makeSession(SECRET, "dev-1", 1000).token, SECRET, 2000)?.h).toBeUndefined();
   });
   it("can't be upgraded to human-checked without the secret", () => {

@@ -157,6 +157,12 @@ body {
 .anim-jellyA { animation: jellyA 0.5s ease-out; }
 .anim-flutter { animation: flutter 2.4s ease-in-out infinite; transform-origin: left center; }
 .anim-bob { animation: bob 1.6s steps(4) infinite; }
+.anim-pulse { animation: nudge 1.4s steps(3) infinite; }
+@keyframes nudge {
+  0%, 70%, 100% { transform: translateY(0); }
+  80% { transform: translateY(-4px); }
+  90% { transform: translateY(1px); }
+}
 .anim-sheet { animation: sheet-up 0.3s cubic-bezier(0.2, 1.3, 0.4, 1); }
 .anim-shake { animation: shake 0.25s steps(4) infinite; }
 
@@ -202,7 +208,7 @@ body {
 .tap-button:focus-visible { outline: 3px dashed #fff; outline-offset: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-jellyA, .anim-flutter, .anim-bob, .anim-sheet, .anim-shake, .combo-bump { animation: none; }
+  .anim-jellyA, .anim-flutter, .anim-bob, .anim-pulse, .anim-sheet, .anim-shake, .combo-bump { animation: none; }
   .pop, .dust { display: none; }
 }
 

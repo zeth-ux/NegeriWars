@@ -1,0 +1,105 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { STATES, type StateCode } from "@/config/states";
+import type { BoardResponse } from "@/lib/api";
+import { rankBoard } from "@/lib/board";
+import Flag from "./Flag";
+import { CrownIcon, FlameIcon, InfoIcon } from "./Icons";
+import { KerbauPortrait } from "./Picker";
+import Countdown from "./Countdown";
+
+type Props = { mine: StateCode | null; onStart: () => void };
+
+const noop = () => {};
+
+type Live = { total: number; leader: StateCode | null; crown: StateCode | null };
+
+/** First screen: a few words, a live taste of the war, one big MULA button. */
+export default function Landing({ mine, onStart }: Props) {
+  const [live, setLive] = useState<Live | null>(null);
+
+  useEffect(() => {
+    // One CDN-cached board read (no Redis hit for most visitors).
+    let alive = true;
+    fetch("/api/board")
+      .then((r) => (r.ok ? (r.json() as Promise<BoardResponse>) : null))
+      .then((d) => {
+        if (!alive || !d) return;
+        const rows = rankBoard(d.board);
+        const total = rows.reduce((a, r) => a + r.total, 0);
+        setLive({ total, leader: total > 0 ? rows[0].code : null, crown: d.crown?.state ?? null });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const colour = mine ? STATES[mine].colour : "#e8173f";
+  const nf = new Intl.NumberFormat("en-MY");
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center gap-3 px-4 pt-4 pb-6 text-center">
+      <div className="flex w-full justify-end">
+        <Link href="/about" aria-label="Pasal game ni" className="pixel-btn flex size-10 items-center justify-center [--btn:#f7e6c0] [--btn-d:#d9b97a]">
+          <InfoIcon size={16} />
+        </Link>
+      </div>
+
+      <h1 className="title-pixel text-[52px] leading-[0.9] font-bold">
+        NEGERI
+        <br />
+        WARS
+      </h1>
+      <p className="pixel-chip text-[15px] font-bold">Tarik tali untuk negeri kau 🪢</p>
+
+      <div className="mt-1">
+        <KerbauPortrait colour={colour} scale={4} />
+      </div>
+
+      <section className="pixel-panel flex w-full flex-col gap-2 p-4 text-left text-[15px] leading-snug">
+        <p>
+          <b>1.</b> Pilih negeri kau.
+        </p>
+        <p>
+          <b>2.</b> Tekan kerbau laju-laju. Setiap tap tarik tali ke arah negeri kau.
+        </p>
+        <p>
+          <b>3.</b> Negeri paling banyak tap bila minggu habis dapat mahkota 👑
+        </p>
+      </section>
+
+      <div className="flex w-full flex-wrap items-center justify-center gap-2 text-[13px]">
+        {live && live.total > 0 && (
+          <span className="pixel-chip flex items-center gap-1.5">
+            <FlameIcon size={14} />
+            {nf.format(live.total)} tap minggu ni
+          </span>
+        )}
+        {live?.leader && (
+          <span className="pixel-chip flex items-center gap-1.5">
+            <Flag code={live.leader} width={20} />
+            {STATES[live.leader].short} depan
+          </span>
+        )}
+        {live?.crown && (
+          <span className="pixel-chip flex items-center gap-1.5">
+            <CrownIcon size={14} color="#c98f17" />
+            Juara lepas: {STATES[live.crown].short}
+          </span>
+        )}
+        <Countdown onReset={noop} />
+      </div>
+
+      <button
+        onClick={onStart}
+        className="pixel-btn anim-pulse mt-auto w-full py-3 text-[30px] font-bold tracking-[2px] [--btn:#ffd23f] [--btn-d:#c98f17]"
+      >
+        {mine ? "SAMBUNG!" : "MULA!"}
+      </button>
+      <p className="text-[12px] opacity-80">Tak payah daftar. Percuma. Reset tiap Isnin 12 pagi.</p>
+    </main>
+  );
+}

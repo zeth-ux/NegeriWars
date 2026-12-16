@@ -17,13 +17,13 @@ type Props = {
   onCancel?: () => void;
 };
 
-function shade(hex: string) {
+export function shade(hex: string) {
   const c = mix(rgb(hex), rgb("#000000"), 0.32);
   return `#${[c & 255, (c >>> 8) & 255, (c >>> 16) & 255].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
 /** Static kerbau wearing a state's bandana. */
-function KerbauPortrait({ colour, scale }: { colour: string; scale: number }) {
+export function KerbauPortrait({ colour, scale }: { colour: string; scale: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (ref.current) paint(ref.current, kerbau("happy", colour, shade(colour)));

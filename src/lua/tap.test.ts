@@ -9,8 +9,8 @@ const KEYS = [K.cfg, K.dev, K.ip, K.week, K.pl];
 let r: FakeRedis;
 let now: number;
 
-function tap(state: string, n: number, keys = KEYS) {
-  const raw = r.eval("tap", keys, [state, String(n), String(now), "93600", "777600"]);
+function tap(state: string, n: number, keys = KEYS, admin = false) {
+  const raw = r.eval("tap", keys, [state, String(n), String(now), "93600", "777600", admin ? "1" : "0"]);
   return parseTapReply(raw, WEEK);
 }
 
@@ -84,6 +84,16 @@ describe("tap.lua", () => {
     const next = tap("KTN", 30, [K.cfg, "nw:dev:d1:day2", "nw:ip:i1:day2", K.week, K.pl]);
     expect(next).toMatchObject({ status: "ok", accepted: 30, myWeek: 80 });
     expect(next.board.KTN).toBe(80);
+  });
+
+  it("lets the admin switch as often as they like", () => {
+    for (const st of ["SBH", "JHR", "KTN", "SBH"]) {
+      now += 2000;
+      expect(tap(st, 3, KEYS, true)).toMatchObject({ status: "ok", myState: st, myWeek: 3 });
+    }
+    expect(r.call("HGET", [K.pl, "switches"])).toBe("3");
+    // the daily cap still applies to the admin
+    expect(r.call("HGET", [K.dev, "n"])).toBe("12");
   });
 
   it("still allows only one switch on a later day of the week", () => {

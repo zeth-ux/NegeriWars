@@ -8,7 +8,9 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 export const SESSION_COOKIE = "nw_s";
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
-type Payload = { d: string; exp: number; h?: 1 };
+type Payload = { d: string; exp: number; h?: 1; a?: 1 };
+/** h: passed Turnstile; a: the game admin (unlimited state switches). */
+export type SessionFlags = { h?: 1; a?: 1 };
 
 function b64url(buf: Buffer | string): string {
   return Buffer.from(buf).toString("base64url");
@@ -22,9 +24,9 @@ export function makeSession(
   secret: string,
   deviceId: string = randomUUID(),
   now = Date.now(),
-  human = false,
+  flags: SessionFlags = {},
 ): { token: string; payload: Payload } {
-  const payload: Payload = human ? { d: deviceId, exp: now + SESSION_TTL_MS, h: 1 } : { d: deviceId, exp: now + SESSION_TTL_MS };
+  const payload: Payload = { d: deviceId, exp: now + SESSION_TTL_MS, ...(flags.h ? { h: 1 } : {}), ...(flags.a ? { a: 1 } : {}) };
   const body = b64url(JSON.stringify(payload));
   return { token: `${body}.${sign(body, secret)}`, payload };
 }
@@ -42,7 +44,7 @@ export function readSession(token: string | undefined, secret: string, now = Dat
   try {
     const p = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as Payload;
     if (typeof p.d !== "string" || typeof p.exp !== "number" || p.exp <= now) return null;
-    if (p.h !== undefined && p.h !== 1) return null;
+    if ((p.h !== undefined && p.h !== 1) || (p.a !== undefined && p.a !== 1)) return null;
     return p;
   } catch {
     return null;

@@ -68,3 +68,19 @@ export function loadMine(week: string, state: StateCode): number {
 export function saveMine(week: string, state: StateCode, n: number) {
   set(K.mine, JSON.stringify({ week, state, n }));
 }
+
+/** UI mirror of the admin session flag (the server enforces it; this only unlocks the picker). */
+export function isAdminDevice(): boolean {
+  try {
+    return localStorage.getItem("nw.admin") === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setAdminDevice(on: boolean) {
+  try {
+    if (on) localStorage.setItem("nw.admin", "1");
+    else localStorage.removeItem("nw.admin");
+  } catch {}
+}

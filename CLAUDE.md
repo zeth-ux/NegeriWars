@@ -57,7 +57,9 @@ negeri-wars/
 - Team codes: JHR KDH KTN MLK NSN PHG PRK PLS PNG SBH SWK SGR TRG KUL LBN PJY.
 - Defaults (live in Redis `nw:cfg`, tunable without deploy): `flushMs` 2000, `pollMs` 3000, `maxPerBatch` 50, `minIntervalMs` 1000, `deviceCap` 5000, `ipCap` 30000, `paused` 0.
 - Scores are **weekly** (`mytWeek()` = the Monday, MYT). Anti-spam caps (`deviceCap`, `ipCap`) stay **daily** (`mytDay()`).
-- State switch allowed once per week per device (enforced in the Lua script).
+- State switch allowed once per week per device (enforced in the Lua script). **Exception: the admin** (Imran): `/admin` + `ADMIN_KEY` sets `a: 1` in the signed `nw_s` cookie, and `tap.lua` (ARGV[6]) then allows unlimited switches. Daily caps still apply.
+- Bot check: Turnstile once per 12 h session via `/api/session` (`h: 1` in `nw_s`); `/api/tap` returns 401 `need_check` without it when `TURNSTILE_SECRET_KEY` is set.
+- First screen is the Landing page (once per browser session), then Picker/Arena.
 - `/api/tap` responses include the board, so tapping clients don't also poll.
 - `/api/board` is CDN-cached (`s-maxage=2, stale-while-revalidate=5`).
 - **Crown, no cron:** the first `/api/board` read of a new week computes last week's winner from `nw:week:{lastWeek}` (kept 9 days) and stores it forever in `nw:hist` (`board.lua`, same single round trip). Ties go to the alphabetically first code.

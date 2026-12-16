@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
       session = made.payload;
       newToken = made.token;
     } else if (session.exp - now < SESSION_TTL_MS / 2) {
-      newToken = makeSession(secret, session.d, now, session.h === 1).token;
+      newToken = makeSession(secret, session.d, now, { h: session.h, a: session.a }).token;
     }
 
     const day = mytDay(new Date(now));
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     const script = redis().createScript(lua("tap"));
     const raw = await script.exec(
       [keys.cfg(), keys.dev(day, session.d), keys.ip(day, ipHash), keys.week(week), keys.player(week, session.d)],
-      [state, String(n), String(now), String(TTL.device), String(TTL.week)],
+      [state, String(n), String(now), String(TTL.device), String(TTL.week), session.a === 1 ? "1" : "0"],
     );
     const res = NextResponse.json(parseTapReply(raw, week), {
       headers: { "Cache-Control": "no-store" },

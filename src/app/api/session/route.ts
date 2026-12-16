@@ -29,7 +29,8 @@ export async function POST(req: NextRequest) {
   }
   const now = Date.now();
   const old = readSession(req.cookies.get(SESSION_COOKIE)?.value, secret, now);
-  const { token, payload } = makeSession(secret, old?.d, now, true);
+  // keep the admin flag if this device already had it
+  const { token, payload } = makeSession(secret, old?.d, now, { h: 1, a: old?.a });
   const res = NextResponse.json({ ok: true, exp: payload.exp }, { headers: { "Cache-Control": "no-store" } });
   res.cookies.set(SESSION_COOKIE, token, SESSION_COOKIE_OPTS);
   return res;

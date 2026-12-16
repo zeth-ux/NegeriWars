@@ -2,17 +2,33 @@
 
 import { useCallback, useState } from "react";
 import { STATES, type StateCode } from "@/config/states";
-import { loadChangedOn, loadState, saveChangedOn, saveState } from "@/lib/clientStore";
+import { isAdminDevice, loadChangedOn, loadState, saveChangedOn, saveState } from "@/lib/clientStore";
 import { mytWeek } from "@/lib/mytDay";
 import Arena from "./Arena";
+import Landing from "./Landing";
 import Picker from "./Picker";
 
 export default function Game() {
   const [state, setState] = useState<StateCode | null>(() => loadState());
   const [picking, setPicking] = useState(false);
+  // Landing shows once per browser session, so a refresh mid-game goes straight back in.
+  const [started, setStarted] = useState(() => {
+    try {
+      return sessionStorage.getItem("nw.started") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const start = useCallback(() => {
+    try {
+      sessionStorage.setItem("nw.started", "1");
+    } catch {}
+    setStarted(true);
+  }, []);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const switchedThisWeek = loadChangedOn() === mytWeek();
+  // The admin can switch any time (server-enforced via the session flag).
+  const switchedThisWeek = !isAdminDevice() && loadChangedOn() === mytWeek();
 
   const choose = useCallback(
     (code: StateCode) => {
@@ -32,6 +48,8 @@ export default function Game() {
     }
     setNotice(`Dah tukar minggu ni. Kau wakil ${serverState ? STATES[serverState].name : "negeri lama"} sampai Isnin.`);
   }, []);
+
+  if (!started) return <Landing mine={state} onStart={start} />;
 
   if (!state || picking) {
     return (
