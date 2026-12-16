@@ -7,8 +7,9 @@ import { emptyBoard, type Board } from "@/lib/board";
 import { CLIENT_MAX_TAPS_PER_SEC, DEFAULT_CONFIG } from "@/lib/gameConfig";
 import { mytWeek } from "@/lib/mytDay";
 import { loadMine, loadPending, saveMine, savePending } from "@/lib/clientStore";
+import { ensureHuman, humanCheckOn } from "@/lib/humanCheck";
 
-export type Banner = "capped" | "paused" | "offline" | "not_configured" | null;
+export type Banner = "capped" | "paused" | "offline" | "not_configured" | "human" | null;
 
 const IDLE_AFTER_MS = 60_000;
 const IDLE_POLL_MS = 10_000;
@@ -53,6 +54,7 @@ export function useGame({ state, onSwitchDenied }: Opts) {
     tapWindowStart: 0,
     tapWindowCount: 0,
     blocked: null as Banner,
+    checking: false, // Turnstile running; taps keep counting locally meanwhile
     onSwitchDenied,
   });
 
@@ -63,6 +65,29 @@ export function useGame({ state, onSwitchDenied }: Opts) {
   useEffect(() => {
     r.current.lastTap = Date.now(); // poll at full speed for the first minute
   }, []);
+
+  // Bot check once per session, started early so the first flush rarely waits.
+  const runCheck = useCallback((force: boolean) => {
+    const s = r.current;
+    if (s.checking) return;
+    s.checking = true;
+    ensureHuman(force)
+      .then(() => {
+        s.retryAt = 0;
+        setBanner((b) => (b === "human" ? s.blocked : b));
+      })
+      .catch(() => {
+        s.retryAt = Date.now() + 10_000;
+        setBanner("human");
+      })
+      .finally(() => {
+        s.checking = false;
+      });
+  }, []);
+
+  useEffect(() => {
+    runCheck(false);
+  }, [runCheck]);
 
   const syncUnsent = useCallback(() => {
     const s = r.current;
@@ -109,7 +134,7 @@ export function useGame({ state, onSwitchDenied }: Opts) {
   const flush = useCallback(
     async (keepalive = false) => {
       const s = r.current;
-      if (s.inflight > 0 || s.pending <= 0) return;
+      if (s.inflight > 0 || s.pending <= 0 || s.checking) return;
       const n = Math.min(s.pending, DEFAULT_CONFIG.maxPerBatch);
       s.pending -= n;
       s.inflight = n;
@@ -129,11 +154,19 @@ export function useGame({ state, onSwitchDenied }: Opts) {
         netFail();
         return;
       }
+      if (res.status === 401 && humanCheckOn) {
+        // Session missing/expired: check again, then the taps go out on the next flush.
+        s.pending += n;
+        s.inflight = 0;
+        syncUnsent();
+        runCheck(true);
+        return;
+      }
       if (!res.ok) {
         s.pending += n;
         s.inflight = 0;
         syncUnsent();
-        netFail(res.status === 503);
+        netFail(res.status === 503 || res.status === 401);
         return;
       }
       const data = (await res.json()) as TapResponse;
@@ -171,7 +204,7 @@ export function useGame({ state, onSwitchDenied }: Opts) {
       syncUnsent();
       applyBoard(data.board, data.week);
     },
-    [state, applyBoard, netFail, netOk, syncUnsent],
+    [state, applyBoard, netFail, netOk, syncUnsent, runCheck],
   );
 
   const poll = useCallback(async () => {

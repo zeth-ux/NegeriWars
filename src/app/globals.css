@@ -205,3 +205,19 @@ body {
   .anim-jellyA, .anim-flutter, .anim-bob, .anim-sheet, .anim-shake, .combo-bump { animation: none; }
   .pop, .dust { display: none; }
 }
+
+/* Turnstile box: hidden unless Cloudflare asks for an interaction. */
+.human-check {
+  position: fixed;
+  left: 50%;
+  bottom: 112px;
+  z-index: 60;
+  transform: translateX(-50%);
+  display: none;
+}
+.human-check.show {
+  display: block;
+  padding: 8px;
+  background: #f7e6c0;
+  box-shadow: 0 0 0 4px #2b2233, 6px 6px 0 4px rgba(43, 34, 51, 0.35);
+}

@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { TapRequest, parseTapReply } from "@/lib/api";
 import { mytDay, mytWeek } from "@/lib/mytDay";
 import { NotConfiguredError, TTL, keys, lua, redis } from "@/lib/redis";
-import { SESSION_COOKIE, SESSION_TTL_MS, makeSession, readSession, sessionSecret } from "@/lib/session";
+import { SESSION_COOKIE, SESSION_COOKIE_OPTS, SESSION_TTL_MS, makeSession, readSession, sessionSecret } from "@/lib/session";
+import { turnstileEnabled } from "@/lib/turnstile";
 import { clientIp, hashIp } from "@/lib/ip";
 
 // POST /api/tap { state, n, seq } -> one Lua call (CLAUDE.md rule 6). Response carries the board.
@@ -23,12 +24,16 @@ export async function POST(req: NextRequest) {
     // Device identity comes from the signed cookie only. Re-issue when missing/invalid or past half-life.
     let session = readSession(req.cookies.get(SESSION_COOKIE)?.value, secret, now);
     let newToken: string | null = null;
+    // Bot check: with Turnstile on, only human-checked sessions may tap (no Redis call spent on the rest).
+    if (turnstileEnabled() && !session?.h) {
+      return NextResponse.json({ error: "need_check" }, { status: 401, headers: { "Cache-Control": "no-store" } });
+    }
     if (!session) {
       const made = makeSession(secret, undefined, now);
       session = made.payload;
       newToken = made.token;
     } else if (session.exp - now < SESSION_TTL_MS / 2) {
-      newToken = makeSession(secret, session.d, now).token;
+      newToken = makeSession(secret, session.d, now, session.h === 1).token;
     }
 
     const day = mytDay(new Date(now));
@@ -43,13 +48,7 @@ export async function POST(req: NextRequest) {
       headers: { "Cache-Control": "no-store" },
     });
     if (newToken) {
-      res.cookies.set(SESSION_COOKIE, newToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: SESSION_TTL_MS / 1000,
-      });
+      res.cookies.set(SESSION_COOKIE, newToken, SESSION_COOKIE_OPTS);
     }
     return res;
   } catch (err) {

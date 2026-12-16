@@ -21,6 +21,7 @@ const BANNER_COPY: Record<Exclude<Banner, null>, string> = {
   paused: "Jap, server tengah rehat. Kejap lagi sambung.",
   offline: "Line lemah… tap kau disimpan, nanti hantar.",
   not_configured: "Server belum siap. Tap kau disimpan dulu.",
+  human: "Check manusia tak lepas. Tap kau disimpan, cuba lagi jap.",
 };
 
 type Props = {

@@ -23,6 +23,19 @@ describe("session cookie", () => {
     const { token } = makeSession(SECRET, "dev-1", 0);
     expect(readSession(token, SECRET, SESSION_TTL_MS + 1)).toBeNull();
   });
+  it("keeps the human-checked flag and refreshing preserves it", () => {
+    const { token } = makeSession(SECRET, "dev-1", 1000, true);
+    const p = readSession(token, SECRET, 2000)!;
+    expect(p.h).toBe(1);
+    expect(readSession(makeSession(SECRET, p.d, 3000, p.h === 1).token, SECRET, 4000)?.h).toBe(1);
+    expect(readSession(makeSession(SECRET, "dev-1", 1000).token, SECRET, 2000)?.h).toBeUndefined();
+  });
+  it("can't be upgraded to human-checked without the secret", () => {
+    const { token } = makeSession(SECRET, "dev-1", 1000);
+    const [, mac] = token.split(".");
+    const forged = Buffer.from(JSON.stringify({ d: "dev-1", exp: 1000 + SESSION_TTL_MS, h: 1 })).toString("base64url");
+    expect(readSession(`${forged}.${mac}`, SECRET, 2000)).toBeNull();
+  });
   it("rejects junk", () => {
     expect(readSession(undefined, SECRET)).toBeNull();
     expect(readSession("abc", SECRET)).toBeNull();

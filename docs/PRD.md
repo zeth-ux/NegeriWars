@@ -65,7 +65,7 @@ Status: planning. Written 16 Dec 2026. Owner: Imran.
 
 ### v1 (days 2 to 3, before sharing the link publicly)
 
-- [ ] **Cloudflare Turnstile** check on first visit (invisible / managed mode).
+- [x] **Cloudflare Turnstile** check once per 12 h session (`/api/session`, interaction-only widget); `/api/tap` refuses sessions without it.
 - [ ] **Rate limits:** per device and per IP.
 - [x] **Weekly crown:** last week's winner frozen into Redis (`nw:hist`) on the first board read of the new week. No cron, no Supabase (changed 16 Dec 2026, Imran's call).
 - [ ] **Crown** for yesterday's winner.
