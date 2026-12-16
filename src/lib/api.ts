@@ -26,13 +26,24 @@ export type TapResponse = {
   pollMs: number;
 };
 
+/** Last week's winner (null when nobody tapped). */
+export type Crown = { state: StateCode; total: number; week: string } | null;
+
 export type BoardResponse = {
   week: string;
+  crown: Crown;
   board: Board;
   serverTime: number;
   pollMs: number;
   paused: boolean;
 };
+
+/** Parse board.lua's crown string "CODE:total". */
+export function parseCrown(raw: unknown, week: string): Crown {
+  const [code, total] = String(raw ?? "").split(":");
+  const n = Number(total);
+  return isStateCode(code) && n > 0 ? { state: code, total: n, week } : null;
+}
 
 const STATUSES: TapStatus[] = ["ok", "capped", "paused", "slow", "switch_denied"];
 

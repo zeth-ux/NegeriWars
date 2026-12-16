@@ -1,8 +1,8 @@
 import { connection } from "next/server";
-import type { BoardResponse } from "@/lib/api";
+import { parseCrown, type BoardResponse } from "@/lib/api";
 import { toBoard } from "@/lib/board";
 import { DEFAULT_CONFIG } from "@/lib/gameConfig";
-import { mytWeek } from "@/lib/mytDay";
+import { mytLastWeek, mytWeek } from "@/lib/mytDay";
 import { NotConfiguredError, keys, lua, redis } from "@/lib/redis";
 
 // GET /api/board: this week's totals. CDN-cached for 2 s so most polls never reach Redis.
@@ -11,11 +11,14 @@ export async function GET() {
   try {
     const now = Date.now();
     const week = mytWeek(new Date(now));
-    const script = redis().createScript(lua("board"), { readonly: true });
-    const raw = (await script.exec([keys.week(week), keys.cfg()], [])) as unknown[];
+    const lastWeek = mytLastWeek(new Date(now));
+    // Not read-only: the first read of a week freezes last week's crown into history.
+    const script = redis().createScript(lua("board"));
+    const raw = (await script.exec([keys.week(week), keys.cfg(), keys.week(lastWeek), keys.hist()], [lastWeek])) as unknown[];
     const pollMs = Number(raw?.[1]) || DEFAULT_CONFIG.pollMs;
     const body: BoardResponse = {
       week,
+      crown: parseCrown(raw?.[3], lastWeek),
       board: toBoard(raw?.[0]),
       serverTime: now,
       pollMs,

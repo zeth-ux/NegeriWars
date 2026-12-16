@@ -6,11 +6,13 @@ import type { Board } from "@/lib/board";
 import { decayMomentum, emptyMomentum, knotTarget, leaningTo, pulls, ringAngle, updateMomentum, type Momentum, type Pull } from "@/lib/tug";
 import { paint, reducedMotion } from "@/pixel/canvas";
 import { dither, ellipse, grid, hash01, rgb, set, type Grid } from "@/pixel/grid";
+import type { Crown } from "@/lib/api";
 import Flag from "./Flag";
+import { CrownIcon } from "./Icons";
 
 const PX = 2;
 
-type Props = { board: Board; mine: StateCode; size: number };
+type Props = { board: Board; mine: StateCode; size: number; crown?: Crown };
 
 const C = {
   rim: rgb("#5aa43c"),
@@ -77,7 +79,7 @@ function rope(g: Grid, x0: number, y0: number, cx: number, cy: number, x1: numbe
   }
 }
 
-export default function TugRing({ board, mine, size }: Props) {
+export default function TugRing({ board, mine, size, crown = null }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const S = Math.floor(size / PX);
   const R = Math.round(S * 0.34);
@@ -201,11 +203,27 @@ export default function TugRing({ board, mine, size }: Props) {
             className={`absolute ${surging.has(st.code) ? "anim-shake" : ""}`}
             style={{ left: x - w / 2, top: y - w / 4, zIndex: isMine ? 2 : 1 }}
           >
+            {crown?.state === st.code && (
+              <span className="anim-bob absolute -top-4 left-1/2 -translate-x-1/2" aria-hidden="true">
+                <CrownIcon size={16} color="#ffd23f" className="drop-shadow-[1px_1px_0_#2b2233]" />
+              </span>
+            )}
             <Flag code={st.code} width={w} className={isMine ? "pixel-ring-gold" : "pixel-ring"} />
           </div>
         );
       })}
+      {crown && (
+        <p className="pixel-chip absolute -top-1 -left-1 z-[3] flex items-center gap-1.5 !px-2 text-[12px] leading-none">
+          <CrownIcon size={14} color="#c98f17" />
+          <span>
+            Juara lepas
+            <br />
+            <b>{STATES[crown.state].short}</b>
+          </span>
+        </p>
+      )}
       <figcaption className="sr-only">
+        {crown ? `Juara minggu lepas: ${STATES[crown.state].name}. ` : ""}
         {lean ? `Tali condong ke ${STATES[lean].name}` : "Tali seimbang"}
       </figcaption>
       <p

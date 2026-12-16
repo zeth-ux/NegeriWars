@@ -141,7 +141,7 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
       </p>
 
       <div className="pt-3">
-        <TugRing board={game.board} mine={state} size={size} />
+        <TugRing board={game.board} mine={state} size={size} crown={game.crown} />
       </div>
 
       <div className="mt-1 flex justify-center">

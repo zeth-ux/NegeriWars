@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { StateCode } from "@/config/states";
-import type { BoardResponse, TapResponse } from "@/lib/api";
+import type { BoardResponse, Crown, TapResponse } from "@/lib/api";
 import { emptyBoard, type Board } from "@/lib/board";
 import { CLIENT_MAX_TAPS_PER_SEC, DEFAULT_CONFIG } from "@/lib/gameConfig";
 import { mytWeek } from "@/lib/mytDay";
@@ -36,6 +36,7 @@ export function useGame({ state, onSwitchDenied }: Opts) {
   const [myConfirmed, setMyConfirmed] = useState(() => loadMine(mytWeek(), state));
   const [unsent, setUnsent] = useState(() => loadPending(mytWeek(), state)); // pending + in flight, for display
   const [banner, setBanner] = useState<Banner>(null);
+  const [crown, setCrown] = useState<Crown>(null);
 
   const r = useRef({
     pending: loadPending(mytWeek(), state),
@@ -193,6 +194,7 @@ export function useGame({ state, onSwitchDenied }: Opts) {
         s.blocked = null;
         setBanner(null);
       }
+      setCrown(data.crown ?? null);
       applyBoard(data.board, data.week);
     } catch {
       netFail();
@@ -266,6 +268,7 @@ export function useGame({ state, onSwitchDenied }: Opts) {
     serverBoard: board,
     prevBoard,
     hasBoard,
+    crown,
     myWeek: myConfirmed + unsent,
     myConfirmed,
     banner,

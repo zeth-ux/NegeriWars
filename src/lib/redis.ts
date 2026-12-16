@@ -23,6 +23,8 @@ const prefix = () => process.env.NW_KEY_PREFIX ?? "dev:";
 export const keys = {
   cfg: () => `${prefix()}nw:cfg`,
   week: (week: string) => `${prefix()}nw:week:${week}`,
+  /** lastWeek -> "CODE:total", kept forever (tiny). */
+  hist: () => `${prefix()}nw:hist`,
   player: (week: string, deviceId: string) => `${prefix()}nw:pl:${week}:${deviceId}`,
   dev: (day: string, deviceId: string) => `${prefix()}nw:dev:${day}:${deviceId}`,
   ip: (day: string, ipHash: string) => `${prefix()}nw:ip:${day}:${ipHash}`,

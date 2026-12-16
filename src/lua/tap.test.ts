@@ -101,9 +101,31 @@ describe("tap.lua", () => {
 });
 
 describe("board.lua", () => {
+  const LAST = "2026-12-07";
+  const BK = [K.week, K.cfg, `nw:week:${LAST}`, "nw:hist"];
+  const board = () => r.eval("board", BK, [LAST]) as unknown[];
+
   it("returns the week hash and config", () => {
     r.call("HSET", [K.week, "KTN", "9"]);
     r.call("HSET", [K.cfg, "pollMs", "5000"]);
-    expect(r.eval("board", [K.week, K.cfg], [])).toEqual([["KTN", "9"], "5000", null]);
+    expect(board().slice(0, 3)).toEqual([["KTN", "9"], "5000", null]);
+  });
+
+  it("freezes last week's winner into history, once", () => {
+    r.call("HSET", [BK[2], "JHR", "500", "SBH", "900", "KDH", "10"]);
+    expect(board()[3]).toBe("SBH:900");
+    expect(r.call("HGET", ["nw:hist", LAST])).toBe("SBH:900");
+    // later changes to the old week can't move the crown
+    r.call("HSET", [BK[2], "JHR", "99999"]);
+    expect(board()[3]).toBe("SBH:900");
+  });
+
+  it("breaks ties by code", () => {
+    r.call("HSET", [BK[2], "SBH", "50", "JHR", "50"]);
+    expect(board()[3]).toBe("JHR:50");
+  });
+
+  it("records an empty week as no winner", () => {
+    expect(board()[3]).toBe("-:0");
   });
 });

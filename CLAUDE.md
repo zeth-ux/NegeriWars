@@ -19,13 +19,12 @@ negeri-wars/
 │   ├── app/                 # Next.js App Router pages + api/ routes
 │   ├── components/
 │   ├── config/states.ts     # 16 teams: code, name, colour, text colour, population
-│   ├── lib/                 # redis, supabase (server-only), session cookie, mytDay, turnstile
+│   ├── lib/                 # redis, session cookie, mytDay, turnstile
 │   ├── hooks/useGame.ts     # tap batching + polling
 │   └── lua/tap.lua          # the single tap script (+ board.lua read)
 ├── public/flags/*.svg       # real state flags + CREDITS.md
 ├── public/map/malaysia.svg  # simplified map (v2)
-├── supabase/migrations/
-├── vercel.json              # cron + region
+├── vercel.json              # region
 └── .env.example
 ```
 
@@ -33,7 +32,7 @@ negeri-wars/
 
 - Next.js (App Router, latest stable), TypeScript strict, Tailwind. Deployed on Vercel, functions in `sin1`.
 - Upstash Redis (`@upstash/redis`) for live counters, caps and config.
-- Supabase Postgres (`@supabase/supabase-js`, **server-only**) for `daily_results`.
+- **Redis is the only database** (Imran's call, 16 Dec 2026: no Supabase, everything on Vercel). Weekly winners live in the `nw:hist` hash.
 - Cloudflare Turnstile for the bot check. zod for validation. Vitest for tests.
 - No other services, map libraries, state managers or UI kits without asking.
 
@@ -47,7 +46,7 @@ negeri-wars/
 6. **One Redis round trip per tap batch** (the Lua script). Don't add extra Redis calls to the hot path without saying what it costs (see free-tier math in TECH_STACK).
 7. **MYT everywhere.** Use the single `mytDay()` helper for day keys. Never use `new Date().toISOString().slice(0,10)` (that's UTC).
 8. **Secrets stay server-side.** Only `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is public. Never commit `.env*`; keep `.env.example` up to date with names only.
-9. **Every Supabase table has RLS on.** Schema changes only via `supabase/migrations/`.
+9. **No second database.** History goes in Redis (`nw:hist`). Ask before adding Postgres or any other store.
 10. **Mobile first.** Check every screen at 360 and 390 px wide. Tap button must not trigger zoom or text selection.
 11. **Tone:** banter about the scoreboard, never about people. No politics, race or religion in copy or art. The official state flags (real files in `public/flags/`, from Wikimedia Commons) are allowed, coats of arms on them included (Imran's call, 16 Dec 2026); no other royal crests or arms. Keep `public/flags/CREDITS.md` and the About page credits in sync.
 12. **Don't hard-code state lists** in components; read from `src/config/states.ts`.
@@ -61,7 +60,7 @@ negeri-wars/
 - State switch allowed once per week per device (enforced in the Lua script).
 - `/api/tap` responses include the board, so tapping clients don't also poll.
 - `/api/board` is CDN-cached (`s-maxage=2, stale-while-revalidate=5`).
-- Cron `/api/cron/finalize` is idempotent and may run late (Hobby: within the hour). Crown falls back to computing from Redis.
+- **Crown, no cron:** the first `/api/board` read of a new week computes last week's winner from `nw:week:{lastWeek}` (kept 9 days) and stores it forever in `nw:hist` (`board.lua`, same single round trip). Ties go to the alphabetically first code.
 - Hash IPs with `IP_HASH_SALT`; never store raw IPs.
 - UI copy is casual Manglish / BM ("TEKAN!", "Kau wakil negeri mana?"). See DESIGN.md copy table.
 
@@ -71,7 +70,6 @@ negeri-wars/
 - Build: `npm run build`
 - Lint / typecheck: `npm run lint && npm run typecheck`
 - Tests: `npm test`
-- New migration: `supabase migration new <name>`
 - Lua scripts (`src/lua/*.lua`) are unit-tested with fengari against `src/lua/fakeRedis.ts`. Add a case to `tap.test.ts` for every script change.
 - Next.js here is 16.x with Cache Components on: read `node_modules/next/dist/docs/` before using an API you're unsure of (see AGENTS.md).
 

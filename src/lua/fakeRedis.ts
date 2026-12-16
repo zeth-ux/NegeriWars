@@ -29,6 +29,9 @@ export class FakeRedis {
         const h = this.hash(key);
         return h ? [...h].flat() : [];
       }
+      case "HGET": {
+        return this.hash(key)?.get(rest[0]) ?? null;
+      }
       case "HMGET": {
         const h = this.hash(key);
         return rest.map((f) => h?.get(f) ?? null);

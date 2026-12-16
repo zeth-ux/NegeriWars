@@ -12,10 +12,10 @@ Phone browser (no login)
   ▼
 Next.js on Vercel  (functions pinned to sin1, Singapore)
   │                                   │
-  │ 1 Lua script call per batch       │ daily cron (after midnight MYT)
-  ▼                                   ▼
-Upstash Redis (ap-southeast-1)  ───► Supabase Postgres (ap-southeast-1)
-  live counters, caps, config         daily_results: one row per day (history, crown)
+  │ 1 Lua script call per tap batch / board read
+  ▼
+Upstash Redis (ap-southeast-1, via the Vercel Marketplace)
+  weekly board, daily caps, config, crown history (nw:hist)
 
 Cloudflare Turnstile: checked once per session → signed HttpOnly cookie
 ```
@@ -27,7 +27,7 @@ Cloudflare Turnstile: checked once per session → signed HttpOnly cookie
 | App | **Next.js (App Router, latest stable) + TypeScript strict + Tailwind** | One repo for UI + API routes; Imran already ships Next on Vercel |
 | Hosting | **Vercel Hobby**, functions in `sin1` | Free, preview deploys; Singapore is closest to MY users |
 | Live counters | **Upstash Redis** (`@upstash/redis`, REST) | Serverless-friendly, atomic increments, Lua scripts, pay per command |
-| History | **Supabase Postgres** (`@supabase/supabase-js`, server-only) | Daily winners and totals; room for history/streak features |
+| History | **Same Redis**, hash `nw:hist` (week → `CODE:total`) | One store, all on Vercel; a few bytes per week |
 | Bot check | **Cloudflare Turnstile** (free, unlimited challenges) | Invisible for most humans; one check per session |
 | Validation | **zod** | Validate every request body |
 | Map | **Inline SVG** from openly licensed boundaries (see DESIGN.md) | No map library, no tile costs |
@@ -68,9 +68,7 @@ Don't add other services or big libraries without asking Imran.
 |---|---|---|---|
 | `/api/session` | POST | `{ turnstileToken, deviceId }` | sets `nw_s` cookie; `{ ok }` |
 | `/api/tap` | POST | `{ state, n, seq }` | `{ status: "ok"\|"capped"\|"paused"\|"slow"\|"switch_denied", accepted, myToday, day, board, flushMs, pollMs }` |
-| `/api/board` | GET | | `{ day, board, crown, serverTime, pollMs }` (CDN cached 2 s) |
-| `/api/yesterday` | GET | | `{ day, totals, winner }` (CDN cached 5 min) |
-| `/api/cron/finalize` | GET | `Authorization: Bearer CRON_SECRET` | writes yesterday to Supabase, sets crown |
+| `/api/board` | GET | | `{ week, board, crown: { state, total, week } \| null, serverTime, pollMs, paused }` (CDN cached 2 s) |
 
 `board` = `{ "JHR": 1234, "KDH": 987, ... }` for all 16 codes (missing = 0). The client sorts.
 
@@ -98,30 +96,12 @@ All tap logic runs in **one Lua script** (`EVALSHA`), so each batch costs one Re
 
 Check in the Upstash console during testing how script calls are billed and update the math below if it differs.
 
-## Daily reset (00:00 MYT = 16:00 UTC)
+## Weekly reset (Monday 00:00 MYT) and the crown
 
-- **No delete at midnight.** Keys are named by MYT date, so a new day starts at 0 automatically.
-- One helper, `mytDay(date)`, using `Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' })`. Server time decides the day; the client only shows a countdown.
-- **Cron** (`vercel.json`): `"5 16 * * *"` → `/api/cron/finalize`. Hobby crons are daily only and can fire anywhere within the hour, so:
-  - Finalize is **idempotent** (upsert by day).
-  - **Crown fallback:** if `nw:crown` / Supabase isn't written yet, compute yesterday's winner from `nw:day:{yesterday}` (still in Redis for 3 days).
-- Ties: earlier-alphabetical code wins, or share the crown (decide; default share).
-
-## Supabase schema
-
-```sql
-create table public.daily_results (
-  day          date primary key,          -- MYT date
-  totals       jsonb not null,            -- { "JHR": 1234, ... }
-  winner       text  not null,            -- state code
-  total_taps   bigint not null,
-  finalized_at timestamptz not null default now()
-);
-alter table public.daily_results enable row level security;
--- No anon policies: only the server (secret key) reads and writes.
-```
-
-Schema changes go through `supabase/migrations/`. The daily cron write also keeps the free project from pausing (free projects pause after about a week with no activity).
+- **No delete at the reset.** The board key is named by week (`nw:week:{monday}`, from `mytWeek()`), so a new week starts at 0 automatically. Anti-spam caps stay keyed by day (`mytDay()`).
+- **Crown without a cron:** `board.lua` gets last week's id. If `nw:hist` has no entry for it, the script finds the top state in `nw:week:{lastWeek}` (kept 9 days) and writes `CODE:total` (`-:0` for an empty week) into `nw:hist`, which never expires. Later reads just HGET it. Still one round trip per board read (+1 HGET command).
+- Ties: the alphabetically first code wins (stable, tested).
+- The board script is no longer read-only (it may write the crown once a week).
 
 ## Anti-abuse summary
 
@@ -133,7 +113,7 @@ Schema changes go through `supabase/migrations/`. The daily cron write also keep
 | `minIntervalMs` | 1,000 |
 | `deviceCap` | 5,000 taps/day |
 | `ipCap` | 30,000 taps/day (shared campus / carrier IPs) |
-| State switching | once per day per device |
+| State switching | once per week per device |
 | Kill switch | `nw:cfg.paused = 1` |
 | Emergency | Vercel Attack Mode; WAF IP blocks (Hobby: up to 10) |
 
@@ -148,9 +128,6 @@ Schema changes go through `supabase/migrations/`. The daily cron write also keep
 | `TURNSTILE_SECRET_KEY` | server | Test secret: `1x0000000000000000000000000000000AA` |
 | `SESSION_SECRET` | server | 32+ random bytes, signs `nw_s` |
 | `IP_HASH_SALT` | server | random |
-| `SUPABASE_URL` | server | |
-| `SUPABASE_SECRET_KEY` | server | service-role / secret key, **never** `NEXT_PUBLIC_` |
-| `CRON_SECRET` | server | Vercel sends it as a Bearer token to cron routes |
 
 Ship `.env.example` with names only. Never commit `.env*`.
 
@@ -160,7 +137,6 @@ Ship `.env.example` with names only. Never commit `.env*`.
 |---|---|---|
 | **Vercel Hobby** | 1M function invocations, 1M CDN requests, 4 active CPU-hours, 100 GB transfer per month; non-commercial only | **No spend management on Hobby.** Over the limit, the feature is usually paused until 30 days have passed. |
 | **Upstash Redis free** | 500K commands/month, 256 MB data, 10 GB bandwidth | Upgrade to pay-as-you-go: **US$0.20 per 100K commands**, with a **per-database monthly budget** (under US$1,000 the DB is rate-limited once the budget is hit, not billed more) |
-| **Supabase free** | 500 MB database | Pauses after about a week idle (daily cron prevents it). One row a day is nothing. |
 | **Turnstile free** | Unlimited challenges, 20 widgets | |
 
 ### Free-tier math (be honest with yourself)
@@ -176,7 +152,6 @@ Ship `.env.example` with names only. Never commit `.env*`.
 2. **Before the first big push / streamer:**
    - Upstash → **pay-as-you-go with a US$5 to 10 monthly budget**. The 600K-request stream above costs about US$1.20.
    - Vercel → **Pro (US$20/month) with Spend Management on** (hard cap + pause), or accept the Hobby pause risk.
-   - Supabase stays free.
 3. Levers before paying more: raise `flushMs` to 3 to 4 s, raise `pollMs`, lower caps.
 
 If it really blows up, the next architecture step is moving the hot path to Cloudflare Workers + Durable Objects or websockets. Not for v1.

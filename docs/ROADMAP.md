@@ -21,8 +21,8 @@ Rule: **ship the MVP on day 1 even if it's ugly**, then make it pretty. Don't po
 - [ ] Turnstile + `/api/session` + signed `nw_s` cookie; tap route requires it.
 - [ ] Per-IP cap, min interval, once-a-day state switch (in the Lua script).
 - [ ] `nw:cfg` knobs + kill switch; client respects `flushMs` / `pollMs` / `paused`.
-- [ ] Supabase project + `daily_results` migration (RLS on).
-- [ ] Cron `/api/cron/finalize` + crown (with Redis fallback) + Semalam page.
+- [x] Weekly crown in Redis (`nw:hist`), no cron or Supabase (16 Dec 2026).
+- [ ] "Minggu lepas" history page from `nw:hist`.
 - [ ] System states: capped, paused, offline, Turnstile failed.
 - [ ] Vercel Web Analytics. Usage alerts noted for Vercel + Upstash.
 - [ ] `/security-review`.
@@ -56,5 +56,5 @@ Rule: **ship the MVP on day 1 even if it's ugly**, then make it pretty. Don't po
 | Bots / autoclickers | Turnstile, server clamps, device + IP caps; accept some cheating |
 | Toxic banter | No user text; fixed copy list; scoreboard-only jokes |
 | Big states always win (Selangor, Johor) | Fine for launch; per-capita board later gives small states a win |
-| Cron fires late | Idempotent finalize + Redis crown fallback |
+| Nobody opens the site at the week change | Crown is computed on the first read whenever it comes; last week's hash lives 9 days |
 | Scope creep | MVP → v1 → map, in order. Everything else is "after launch" |
