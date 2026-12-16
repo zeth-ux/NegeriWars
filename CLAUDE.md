@@ -1,0 +1,78 @@
+# CLAUDE.md
+
+Instructions for Claude Code working in this repo. Read this every session.
+
+## Project
+
+**Negeri Wars**: a no-login, mobile-first web game. One live map of Malaysia; every tap scores a point for your state (16 teams: 13 states + 3 Federal Territories). Live leaderboard, daily reset at 00:00 MYT, yesterday's winner gets a crown 👑.
+
+Full plan: `docs/PRD.md`, `docs/DESIGN.md`, `docs/TECH_STACK.md`, `docs/ROADMAP.md`. If something here conflicts with those, ask.
+
+## Repo layout
+
+```
+negeri-wars/
+├── CLAUDE.md
+├── README.md
+├── docs/                    # PRD, DESIGN, TECH_STACK, ROADMAP
+├── src/
+│   ├── app/                 # Next.js App Router pages + api/ routes
+│   ├── components/
+│   ├── config/states.ts     # 16 teams: code, name, colour, text colour, population
+│   ├── lib/                 # redis, supabase (server-only), session cookie, mytDay, turnstile
+│   └── lua/tap.lua          # the single tap script
+├── public/map/malaysia.svg  # simplified map (v2)
+├── supabase/migrations/
+├── vercel.json              # cron + region
+└── .env.example
+```
+
+## Stack
+
+- Next.js (App Router, latest stable), TypeScript strict, Tailwind. Deployed on Vercel, functions in `sin1`.
+- Upstash Redis (`@upstash/redis`) for live counters, caps and config.
+- Supabase Postgres (`@supabase/supabase-js`, **server-only**) for `daily_results`.
+- Cloudflare Turnstile for the bot check. zod for validation. Vitest for tests.
+- No other services, map libraries, state managers or UI kits without asking.
+
+## Hard rules
+
+1. **Commit and push straight to `main`** when a step is done and checks pass (Imran approved this 16 Dec 2026). Clear commit messages, one feature per commit. Never commit `.env*` or secrets; never force-push.
+2. **Ship the MVP first.** Follow `docs/ROADMAP.md` order. No map, sounds or share cards until the day-1 MVP works on a phone.
+3. **No login, no accounts, no user-written text.** Device ID is a random UUID in `localStorage`.
+4. **Never send one request per tap.** Batch on the client; flush every `flushMs` only when there are pending taps.
+5. **Server is the source of truth.** Clamp and cap on the server (Lua script). The deviceId for caps comes from the signed session cookie, not the request body.
+6. **One Redis round trip per tap batch** (the Lua script). Don't add extra Redis calls to the hot path without saying what it costs (see free-tier math in TECH_STACK).
+7. **MYT everywhere.** Use the single `mytDay()` helper for day keys. Never use `new Date().toISOString().slice(0,10)` (that's UTC).
+8. **Secrets stay server-side.** Only `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is public. Never commit `.env*`; keep `.env.example` up to date with names only.
+9. **Every Supabase table has RLS on.** Schema changes only via `supabase/migrations/`.
+10. **Mobile first.** Check every screen at 360 and 390 px wide. Tap button must not trigger zoom or text selection.
+11. **Tone:** banter about the scoreboard, never about people. No royal crests, coats of arms, politics, race or religion in copy or art.
+12. **Don't hard-code state lists** in components; read from `src/config/states.ts`.
+13. Small steps. One feature per change. When asked to plan, plan only.
+
+## Domain notes
+
+- Team codes: JHR KDH KTN MLK NSN PHG PRK PLS PNG SBH SWK SGR TRG KUL LBN PJY.
+- Defaults (live in Redis `nw:cfg`, tunable without deploy): `flushMs` 2000, `pollMs` 3000, `maxPerBatch` 50, `minIntervalMs` 1000, `deviceCap` 5000, `ipCap` 30000, `paused` 0.
+- State switch allowed once per day per device (enforced in the Lua script).
+- `/api/tap` responses include the board, so tapping clients don't also poll.
+- `/api/board` is CDN-cached (`s-maxage=2, stale-while-revalidate=5`).
+- Cron `/api/cron/finalize` is idempotent and may run late (Hobby: within the hour). Crown falls back to computing from Redis.
+- Hash IPs with `IP_HASH_SALT`; never store raw IPs.
+- UI copy is casual Manglish / BM ("TEKAN!", "Kau wakil negeri mana?"). See DESIGN.md copy table.
+
+## Commands
+
+<!-- Fill in once scaffolded. -->
+- Dev: `npm run dev`
+- Lint / typecheck: `npm run lint && npm run typecheck`
+- Tests: `npm test`
+- New migration: `supabase migration new <name>`
+
+## How to work with Imran
+
+- He's casual; keep explanations short and practical.
+- Explain non-obvious choices in a line or two; he reviews the diffs.
+- At the end of each step: what changed, how to test it on a phone, and the commit that was pushed.
+- Before sharing the link publicly: run `/security-review` and confirm Turnstile, caps, kill switch and spend limits are in place.

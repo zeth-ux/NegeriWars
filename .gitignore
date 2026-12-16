@@ -1,0 +1,17 @@
+# deps
+node_modules/
+# next
+.next/
+out/
+build/
+# env
+.env*
+!.env.example
+# misc
+.DS_Store
+*.log
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+coverage/
+.piskel-mcp/
