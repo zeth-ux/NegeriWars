@@ -30,9 +30,10 @@ type Opts = {
  */
 export function useGame({ state, onSwitchDenied }: Opts) {
   const [week, setWeek] = useState(() => mytWeek());
-  const [boards, setBoards] = useState<{ board: Board; prev: Board | null }>(() => ({ board: emptyBoard(), prev: null }));
+  const [boards, setBoards] = useState<{ board: Board; prev: Board | null; at: number }>(() => ({ board: emptyBoard(), prev: null, at: 0 }));
   const board = boards.board;
   const prevBoard = boards.prev;
+  const boardAt = boards.at;
   const [hasBoard, setHasBoard] = useState(false);
   const [myConfirmed, setMyConfirmed] = useState(() => loadMine(mytWeek(), state));
   const [unsent, setUnsent] = useState(() => loadPending(mytWeek(), state)); // pending + in flight, for display
@@ -105,14 +106,14 @@ export function useGame({ state, onSwitchDenied }: Opts) {
       s.pending = 0;
       setWeek(nextWeek);
       setMyConfirmed(0);
-      setBoards({ board: next, prev: null });
+      setBoards({ board: next, prev: null, at: Date.now() });
       if (s.blocked === "capped") {
         s.blocked = null;
         setBanner(null);
       }
       return;
     }
-    setBoards((cur) => ({ board: next, prev: cur.board }));
+    setBoards((cur) => ({ board: next, prev: cur.board, at: Date.now() }));
   }, []);
 
   const netFail = useCallback((notConfigured = false) => {
@@ -300,6 +301,8 @@ export function useGame({ state, onSwitchDenied }: Opts) {
     board: shownBoard,
     serverBoard: board,
     prevBoard,
+    /** When serverBoard arrived (ms). */
+    boardAt,
     hasBoard,
     crown,
     myWeek: myConfirmed + unsent,

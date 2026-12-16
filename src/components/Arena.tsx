@@ -9,10 +9,12 @@ import { shareCard, sharePotong } from "@/lib/shareCard";
 import { potong, potongLine } from "@/lib/potong";
 import PotongPopup, { type Moment } from "./PotongPopup";
 import RallySheet from "./RallySheet";
+import LiveChip from "./LiveChip";
+import { newsFor, pushNews, type News, type Snap } from "@/lib/ticker";
 import { useGame, type Banner } from "@/hooks/useGame";
 import Countdown from "./Countdown";
 import Flag from "./Flag";
-import { FlameIcon, InfoIcon, ListIcon, MapIcon, RopeIcon, ShareIcon, SoundOffIcon, SoundOnIcon, SwapIcon, TrophyIcon, WifiOffIcon } from "./Icons";
+import { InfoIcon, ListIcon, MapIcon, RopeIcon, ShareIcon, SoundOffIcon, SoundOnIcon, SwapIcon, TrophyIcon, WifiOffIcon } from "./Icons";
 import Kerbau from "./Kerbau";
 import { FullBoardSheet } from "./Leaderboard";
 import TugRing from "./TugRing";
@@ -129,6 +131,15 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
     }
   }
   const moment = pt.moment;
+
+  // Live ticker news, from the same board updates. Keeps ~2 minutes of boards for the speed check.
+  const [tk, setTk] = useState<{ seen: Board; history: Snap[]; queue: News[] }>(() => ({ seen: game.serverBoard, history: [], queue: [] }));
+  if (tk.seen !== game.serverBoard) {
+    const t = game.boardAt;
+    const fresh = newsFor(tk.history, game.prevBoard, game.serverBoard, state, t);
+    const history = [...tk.history.filter((h) => t - h.t <= 150_000), { t, board: game.serverBoard }];
+    setTk({ seen: game.serverBoard, history, queue: pushNews(tk.queue, fresh, t) });
+  }
   const dismissMoment = useCallback(() => setPt((p) => ({ ...p, moment: null })), []);
   const potongBurst = useMemo(
     () => (moment?.kind === "gain" ? { id: 10_000 + moment.id, colours: [STATES[state].colour, "#ffd23f", "#ffffff"], big: false } : null),
@@ -229,10 +240,7 @@ export default function Arena({ state, notice, onDismissNotice, onSwitch, onSwit
         </p>
       )}
 
-      <p className="pixel-chip flex items-center gap-2 self-center text-[15px]">
-        <FlameIcon size={14} color="#ff7a1a" />
-        <span>{status}</span>
-      </p>
+      <LiveChip status={status} news={tk.queue} />
 
       <div className="mx-auto flex gap-1.5" role="tablist" aria-label="Pilih paparan">
         {(["tali", "peta"] as const).map((v) => (
