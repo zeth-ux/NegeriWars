@@ -46,6 +46,8 @@ export function useGame({ state, onSwitchDenied }: Opts) {
     week: mytWeek(),
     flushMs: DEFAULT_CONFIG.flushMs,
     pollMs: DEFAULT_CONFIG.pollMs,
+    // Follows the server, so slower presets (bigger batches) don't cap fast tappers.
+    maxPerBatch: DEFAULT_CONFIG.maxPerBatch,
     lastFlush: 0,
     lastBoard: 0,
     lastTap: 0, // set on mount
@@ -136,7 +138,7 @@ export function useGame({ state, onSwitchDenied }: Opts) {
     async (keepalive = false) => {
       const s = r.current;
       if (s.inflight > 0 || s.pending <= 0 || s.checking) return;
-      const n = Math.min(s.pending, DEFAULT_CONFIG.maxPerBatch);
+      const n = Math.min(s.pending, s.maxPerBatch);
       s.pending -= n;
       s.inflight = n;
       s.lastFlush = Date.now();
@@ -174,6 +176,7 @@ export function useGame({ state, onSwitchDenied }: Opts) {
       s.inflight = 0;
       s.flushMs = data.flushMs;
       s.pollMs = data.pollMs;
+      s.maxPerBatch = data.maxPerBatch;
       netOk();
       switch (data.status) {
         case "ok":

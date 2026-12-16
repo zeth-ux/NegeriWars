@@ -14,7 +14,7 @@
 -- ARGV[5] week TTL seconds (board + player, a bit over a week)
 -- ARGV[6] "1" when the session is the game admin's (unlimited state switches), else "0"
 --
--- Returns { status, accepted, mine, myState, flushMs, pollMs, weekHashFlat }
+-- Returns { status, accepted, mine, myState, flushMs, pollMs, weekHashFlat, maxPerBatch }
 -- status: ok | capped | paused | slow | switch_denied
 -- Defaults must match src/lib/gameConfig.ts.
 
@@ -53,7 +53,7 @@ local mine     = tonumber(pl[3]) or 0
 if not plState then plState = '' end
 
 local function reply(status, accepted, myState)
-  return { status, accepted, mine, myState, flushMs, pollMs, redis.call('HGETALL', KEYS[4]) }
+  return { status, accepted, mine, myState, flushMs, pollMs, redis.call('HGETALL', KEYS[4]), maxPerBatch }
 end
 
 if paused == 1 then return reply('paused', 0, plState) end

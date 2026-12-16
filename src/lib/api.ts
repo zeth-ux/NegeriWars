@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { STATE_CODES, isStateCode, type StateCode } from "@/config/states";
 import { toBoard, type Board } from "./board";
+import { DEFAULT_CONFIG } from "./gameConfig";
 
 // Shared request/response shapes for /api/tap and /api/board (client + server).
 
@@ -24,6 +25,8 @@ export type TapResponse = {
   board: Board;
   flushMs: number;
   pollMs: number;
+  /** Most taps the server takes in one batch (live nw:cfg value). */
+  maxPerBatch: number;
 };
 
 /** Last week's winner (null when nobody tapped). */
@@ -50,7 +53,7 @@ const STATUSES: TapStatus[] = ["ok", "capped", "paused", "slow", "switch_denied"
 /** Parse the raw reply of src/lua/tap.lua. */
 export function parseTapReply(raw: unknown, week: string): TapResponse {
   if (!Array.isArray(raw) || raw.length < 7) throw new Error("bad tap reply");
-  const [status, accepted, mine, myState, flushMs, pollMs, weekHash] = raw;
+  const [status, accepted, mine, myState, flushMs, pollMs, weekHash, maxPerBatch] = raw;
   const s = String(status) as TapStatus;
   if (!STATUSES.includes(s)) throw new Error(`bad tap status ${String(status)}`);
   return {
@@ -62,5 +65,6 @@ export function parseTapReply(raw: unknown, week: string): TapResponse {
     board: toBoard(weekHash),
     flushMs: Number(flushMs) || 2000,
     pollMs: Number(pollMs) || 3000,
+    maxPerBatch: Number(maxPerBatch) || DEFAULT_CONFIG.maxPerBatch,
   };
 }

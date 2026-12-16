@@ -19,13 +19,21 @@ describe("admin config", () => {
 
   it("refuses a change that would turn every batch away", () => {
     expect(checkPatch(DEFAULT_CONFIG, { flushMs: 1000, minIntervalMs: 2000 })).toMatch(/minIntervalMs/);
-    expect(checkPatch(DEFAULT_CONFIG, { flushMs: 8000 })).toBeNull();
+    expect(checkPatch(DEFAULT_CONFIG, { flushMs: 8000, maxPerBatch: 160 })).toBeNull();
+  });
+
+  it("refuses a batch too small for the flush interval (fast taps would pile up)", () => {
+    expect(checkPatch(DEFAULT_CONFIG, { flushMs: 15000 })).toMatch(/maxPerBatch mesti ≥ 180/);
+    expect(checkPatch(DEFAULT_CONFIG, { maxPerBatch: 20 })).toMatch(/maxPerBatch/);
+    expect(checkPatch(DEFAULT_CONFIG, { flushMs: 15000, maxPerBatch: 300 })).toBeNull();
   });
 
   it("presets are all valid", () => {
     for (const p of PRESETS) {
       expect(CfgPatch.safeParse(p.patch).success).toBe(true);
       expect(checkPatch(DEFAULT_CONFIG, p.patch)).toBeNull();
+      // Room for 20 taps/s (the client's own limit) over a whole flush.
+      expect(p.patch.maxPerBatch).toBeGreaterThanOrEqual(((p.patch.flushMs ?? 0) / 1000) * 20);
     }
   });
 });

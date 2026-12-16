@@ -123,7 +123,13 @@ describe("tap.lua", () => {
 
   it("uses live config knobs", () => {
     r.call("HSET", [K.cfg, "flushMs", "4000", "pollMs", "8000"]);
-    expect(tap("KTN", 1)).toMatchObject({ flushMs: 4000, pollMs: 8000 });
+    expect(tap("KTN", 1)).toMatchObject({ flushMs: 4000, pollMs: 8000, maxPerBatch: 50 });
+  });
+
+  it("tells the client the live batch size and takes a bigger batch when it's raised", () => {
+    r.call("HSET", [K.cfg, "flushMs", "15000", "maxPerBatch", "300"]);
+    const res = tap("KTN", 250);
+    expect(res).toMatchObject({ status: "ok", accepted: 250, maxPerBatch: 300 });
   });
 });
 
